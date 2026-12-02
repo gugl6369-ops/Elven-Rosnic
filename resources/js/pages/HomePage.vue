@@ -1,19 +1,9 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
-import { AppButton } from '@/shared/ui';
+import { Home, type HomePageProps } from '@/widgets/home';
 
-const logout = () => {
-    router.post('/logout');
-};
+const props = defineProps<HomePageProps>();
 </script>
 
 <template>
-    <h1> НАЧАЛО </h1>
-    <form @submit.prevent="logout">
-        <AppButton type="submit">Выйти</AppButton>
-    </form>
+    <Home :story="props.story" :plant="props.plant" />
 </template>
-
-<style scoped>
-
-</style>

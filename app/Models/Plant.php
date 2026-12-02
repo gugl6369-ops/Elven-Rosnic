@@ -106,7 +106,8 @@ class Plant extends Model
     /** @return BelongsToMany<User, $this, Pivot, 'pivot'> */
     public function favoritedByUsers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'favorite', 'plant_id', 'user_id');
+        return $this->belongsToMany(User::class, 'favorite', 'plant_id', 'user_id')
+            ->withPivot('created_at');
     }
 
     /** @return HasMany<RecipePlant, $this> */

@@ -14,21 +14,9 @@ class RegisterRequest extends FormRequest{
     public function rules() : array{
         return [
             'email' => ['required', 'string', 'email', 'max:255', 'unique:user,email'],
-            'password' => [
-                'required',
-                'string',
-                'min:8',
-                'max:25',
-                'confirmed',
-                'regex:/^(?=.*[0-9])(?=.*[a-z])(?=.*[!#%*+\-\/=?_~.,@$])[0-9a-zA-Z!#%*+\-\/=?_~.,@$]+$/',
+            'password' => ['required', 'string', 'min:8', 'max:25', 'confirmed', 'regex:/^(?=.*[0-9])(?=.*[a-z])(?=.*[!#%*+\-\/=?_~.,@$])[0-9a-zA-Z!#%*+\-\/=?_~.,@$]+$/',
             ],
-            'username' => [
-                'required',
-                'string',
-                'min:3',
-                'max:30',
-                'unique:user,username',
-                'regex:/^(?=.*[a-zA-Z])[a-zA-Z0-9_-]+$/',
+            'username' => ['required', 'string', 'min:3', 'max:30', 'unique:user,username', 'regex:/^(?=.*[a-zA-Z])[a-zA-Z0-9_-]+$/',
             ],
             'name' => ['nullable', 'string', 'max:255'],
             'status' => ['nullable', 'string', 'max:32'],

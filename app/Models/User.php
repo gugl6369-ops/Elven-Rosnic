@@ -99,12 +99,14 @@ class User extends Authenticatable
     /** @return BelongsToMany<Plant, $this, Pivot, 'pivot'> */
     public function favoritePlants(): BelongsToMany
     {
-        return $this->belongsToMany(Plant::class, 'favorite', 'user_id', 'plant_id');
+        return $this->belongsToMany(Plant::class, 'favorite', 'user_id', 'plant_id')
+            ->withPivot('created_at');
     }
 
     /** @return BelongsToMany<Recipe, $this, Pivot, 'pivot'> */
     public function favoriteRecipes(): BelongsToMany
     {
-        return $this->belongsToMany(Recipe::class, 'favorite_recipe', 'user_id', 'recipe_id');
+        return $this->belongsToMany(Recipe::class, 'favorite', 'user_id', 'recipe_id')
+            ->withPivot('created_at');
     }
 }

@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Social\FavoriteController;
+use App\Http\Controllers\Users\AccountController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -11,7 +14,7 @@ $path_page = "../resources/js/pages";
 
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('HomePage'));
+Route::get('/', [HomeController::class, 'index']);
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', fn () => Inertia::render('auth/AuthPage', [
@@ -25,10 +28,23 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
+    Route::get('/favorites', [FavoriteController::class, 'showFavorite'])
+        ->name('favorites');
+    Route::post('/favorites', [FavoriteController::class, 'addFavorite'])
+        ->name('favorites');
+    Route::delete('/favorites', [FavoriteController::class, 'deleteFavorite'])
+        ->name('favorites');
+
+    Route::get('/account', [AccountController::class, 'show'])
+        ->name('account');
+
     Route::get('/register/continue', fn () => Inertia::render('auth/AuthPage', [
         'mode' => 'continue',
     ]));
     Route::post('/register/continue', [RegisterController::class, 'complete']);
 
     Route::post('/logout', [LogoutController::class, 'logout']);
+});
+Route::middleware('admin')->group(function () {
+
 });

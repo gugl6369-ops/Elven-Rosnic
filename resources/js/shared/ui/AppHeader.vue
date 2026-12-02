@@ -1,62 +1,86 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
 import { router } from '@inertiajs/vue3';
 import { useAuthUser } from '@/entities/user';
+import AppIcon from './AppIcon.vue';
 import AppLink from './AppLink.vue';
 
 const logoUrl = '/logo.svg';
 const searchDraft = ref('');
-const { authUser, showAvatarImage, avatarSrc, accountInitials } = useAuthUser();
+const menuOpen = ref(false);
+const avatarFailed = ref(false);
+const menuRoot = useTemplateRef<HTMLElement>('menuRoot');
+const { authUser, showAvatarImage, avatarSrc, accountInitials, isAdmin } = useAuthUser();
+
+const displayName = computed(() => authUser.value?.name?.trim() || authUser.value?.username || '');
+const displayUsername = computed(() => (authUser.value?.username ? `@${authUser.value.username}` : ''));
+const showAvatar = computed(() => showAvatarImage.value && avatarSrc.value !== '' && !avatarFailed.value);
+
+const menuItems = computed(() => {
+    const items = [
+        { label: 'Профиль', href: '/account' },
+        { label: 'Уведомления', href: '/notifications' },
+        { label: 'Настройки', href: '/settings' },
+    ];
+
+    if (isAdmin.value) {
+        items.push({ label: 'Админка', href: '/admin' });
+    }
+
+    return items;
+});
 
 const submitSearch = (): void => {
     router.get('/catalog', { search: searchDraft.value.trim() }, {
         preserveScroll: true,
     });
 };
+
+const closeMenu = (): void => {
+    menuOpen.value = false;
+};
+
+const onMenuFocusOut = (event: FocusEvent): void => {
+    if (!menuRoot.value?.contains(event.relatedTarget as Node | null)) {
+        menuOpen.value = false;
+    }
+};
+
+const onPointerDown = (event: PointerEvent): void => {
+    if (!menuRoot.value?.contains(event.target as Node)) {
+        menuOpen.value = false;
+    }
+};
+
+const onKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+        menuOpen.value = false;
+    }
+};
+
+onMounted(() => {
+    document.addEventListener('pointerdown', onPointerDown);
+    document.addEventListener('keydown', onKeydown);
+});
+
+onUnmounted(() => {
+    document.removeEventListener('pointerdown', onPointerDown);
+    document.removeEventListener('keydown', onKeydown);
+});
 </script>
 
 <template>
-    <header
-        class="sticky top-0 z-50 border-b border-[#d7e5e0] bg-white/95 backdrop-blur-sm"
-    >
-        <div
-            class="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-3 gap-y-2 px-5 py-3"
-        >
+    <header class="sticky top-0 z-50 bg-white">
+        <div class="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-3 sm:gap-6 sm:px-6">
             <AppLink
                 href="/"
-                class="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21483f]"
+                class="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3f3a]"
             >
-                <img :src="logoUrl" alt="elfi_ros" class="h-10 w-auto md:h-11" />
+                <img :src="logoUrl" alt="elfi_ros" class="h-12 w-12" />
             </AppLink>
 
-            <nav
-                class="flex flex-wrap items-center gap-3 text-sm font-medium text-[#21483f]"
-                aria-label="Основная навигация"
-            >
-                <AppLink
-                    href="/catalog"
-                    class="rounded-md px-2 py-1 transition-colors hover:bg-[#f0f5f3] hover:text-[#203f39]"
-                >
-                    Каталог
-                </AppLink>
-                <AppLink
-                    v-if="authUser"
-                    href="/"
-                    class="rounded-md px-2 py-1 transition-colors hover:bg-[#f0f5f3] hover:text-[#203f39]"
-                >
-                    Главная
-                </AppLink>
-                <AppLink
-                    v-if="authUser?.is_admin"
-                    href="/admin"
-                    class="rounded-md px-2 py-1 transition-colors hover:bg-[#f0f5f3] hover:text-[#203f39]"
-                >
-                    Админ
-                </AppLink>
-            </nav>
-
             <form
-                class="order-3 flex min-w-[12rem] flex-1 basis-full items-center gap-2 sm:order-none sm:basis-[14rem] md:min-w-[16rem]"
+                class="relative min-w-0 flex-1 max-w-xl"
                 role="search"
                 @submit.prevent="submitSearch"
             >
@@ -66,61 +90,101 @@ const submitSearch = (): void => {
                     v-model="searchDraft"
                     type="search"
                     name="search"
-                    placeholder="Поиск в каталоге…"
+                    placeholder="Поиск растений"
                     autocomplete="off"
-                    class="w-full rounded-lg border border-[#d7e5e0] bg-[#f5f8f7] px-3 py-2 text-sm text-[#203f39] placeholder:text-[#78928a] focus:border-[#21483f] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#21483f]/20"
+                    class="h-11 w-full rounded-full border border-[#d7e3de] bg-white pr-11 pl-5 text-sm text-[#1e3f3a] placeholder:text-[#8aa099] focus:border-[#1e3f3a] focus:outline-none"
                 />
                 <button
                     type="submit"
-                    class="shrink-0 rounded-lg border border-[#21483f] bg-[#21483f] px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-[#1a3a32] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21483f]"
+                    class="absolute top-1/2 right-3 -translate-y-1/2 text-[#1e3f3a]"
+                    aria-label="Найти"
                 >
-                    Найти
+                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" aria-hidden="true">
+                        <circle cx="11" cy="11" r="6.25" stroke="currentColor" stroke-width="1.8" />
+                        <path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m16 16 4 4" />
+                    </svg>
                 </button>
             </form>
 
-            <AppLink
-                href="/account/favorites"
-                class="order-2 ml-auto shrink-0 text-sm font-medium text-[#21483f] underline decoration-[#21483f]/35 underline-offset-4 transition-colors hover:decoration-[#21483f] sm:order-none sm:ml-0"
-            >
-                Избранное
-            </AppLink>
+            <nav class="hidden items-center gap-8 text-[15px] text-[#1e3f3a] md:flex" aria-label="Основная навигация">
+                <AppLink href="/catalog" class="transition-opacity hover:opacity-70">
+                    Каталог
+                </AppLink>
+                <AppLink href="/favorites" class="whitespace-nowrap transition-opacity hover:opacity-70">
+                    Конструктор &amp; Избранное
+                </AppLink>
+            </nav>
 
-            <div class="order-4 flex shrink-0 items-center sm:order-none">
-                <AppLink
-                    v-if="authUser"
-                    href="/account"
-                    class="flex items-center gap-2 rounded-full p-0.5 transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#21483f]"
-                    :title="authUser.username"
+            <div
+                v-if="authUser"
+                ref="menuRoot"
+                class="relative ml-auto shrink-0"
+                @mouseenter="menuOpen = true"
+                @mouseleave="menuOpen = false"
+                @focusin="menuOpen = true"
+                @focusout="onMenuFocusOut"
+            >
+                <button
+                    type="button"
+                    class="flex h-14 items-center gap-3 rounded-full bg-gradient-to-r from-[#1a4338] to-[#5b907b] py-1 pr-4 pl-1.5 text-white"
+                    :aria-expanded="menuOpen"
+                    aria-haspopup="menu"
+                    @click="menuOpen = true"
                 >
                     <img
-                        v-if="showAvatarImage"
+                        v-if="showAvatar"
                         :src="avatarSrc"
                         alt=""
-                        class="h-9 w-9 rounded-full border-2 border-[#21483f] object-cover"
+                        class="h-11 w-11 rounded-full object-cover ring-2 ring-white/80"
+                        @error="avatarFailed = true"
                     />
                     <span
                         v-else
-                        class="flex h-9 w-9 items-center justify-center rounded-full border-2 border-[#21483f] bg-[#e8f0ed] text-xs font-semibold text-[#21483f]"
+                        class="flex h-11 w-11 items-center justify-center rounded-full bg-[#e7f2ec] text-xs font-semibold text-[#1e3f3a] ring-2 ring-white/80"
                         aria-hidden="true"
                     >
                         {{ accountInitials }}
                     </span>
-                    <span class="hidden text-sm text-[#203f39] md:inline">
-                        Кабинет
+                    <span class="min-w-0 text-left leading-tight">
+                        <span class="block max-w-32 truncate text-sm font-medium">{{ displayName }}</span>
+                        <span class="block max-w-32 truncate text-xs text-white/75">{{ displayUsername }}</span>
                     </span>
-                </AppLink>
-                <AppLink
-                    v-else
-                    href="/login"
-                    class="rounded-lg border border-[#21483f] px-3 py-1.5 text-sm font-medium text-[#21483f] transition-colors hover:bg-[#f0f5f3]"
+                    <span class="transition-transform" :class="menuOpen ? '-rotate-90' : 'rotate-90'">
+                        <AppIcon name="chevron" />
+                    </span>
+                </button>
+
+                <div
+                    class="absolute top-full right-0 z-50 pt-2"
+                    :class="menuOpen ? '' : 'pointer-events-none'"
                 >
-                    Войти
-                </AppLink>
+                    <div
+                        class="min-w-full rounded-[20px] bg-white px-5 py-3 shadow-[0_10px_28px_rgba(22,56,47,0.14)] transition duration-300 ease-out"
+                        :class="menuOpen ? 'translate-y-0 opacity-100' : '-translate-y-1 opacity-0'"
+                        role="menu"
+                        :inert="!menuOpen"
+                    >
+                        <AppLink
+                            v-for="item in menuItems"
+                            :key="item.label"
+                            :href="item.href"
+                            role="menuitem"
+                            class="block py-1 text-[15px] whitespace-nowrap text-[#1e3f3a] transition-opacity hover:opacity-70"
+                            @click="closeMenu"
+                        >
+                            {{ item.label }}
+                        </AppLink>
+                    </div>
+                </div>
             </div>
+
+            <AppLink
+                v-else
+                href="/login"
+                class="ml-auto shrink-0 rounded-full border border-[#1e3f3a] px-5 py-2 text-sm text-[#1e3f3a] transition-colors hover:bg-[#f3f7f5]"
+            >
+                Войти
+            </AppLink>
         </div>
     </header>
 </template>
-
-<style scoped>
-
-</style>

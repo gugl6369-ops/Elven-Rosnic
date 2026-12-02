@@ -65,10 +65,17 @@ class Recipe extends Model
         return $this->belongsToMany(Tag::class, 'recipe_tag', 'recipe_id', 'tag_id');
     }
 
+    /** @return HasMany<Favorite, $this> */
+    public function favorites(): HasMany
+    {
+        return $this->hasMany(Favorite::class, 'recipe_id');
+    }
+
     /** @return BelongsToMany<User, $this, Pivot, 'pivot'> */
     public function favoritedByUsers(): BelongsToMany
     {
-        return $this->belongsToMany(User::class, 'favorite_recipe', 'recipe_id', 'user_id');
+        return $this->belongsToMany(User::class, 'favorite', 'recipe_id', 'user_id')
+            ->withPivot('created_at');
     }
 
     /** @return MorphMany<Comment, $this> */
