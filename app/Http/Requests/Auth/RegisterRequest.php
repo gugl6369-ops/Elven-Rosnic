@@ -3,24 +3,36 @@
 
 namespace App\Http\Requests\Auth;
 
-use App\Models\User;
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class RegisterRequest extends FormRequest{
-    public function Authorize() : bool{
+    public function authorize() : bool{
         return true;
     }
 
     /* Валидка */
     public function rules() : array{
         return [
-            'email' => 'required|string|email|max:255|unique:users|regex:^[^\s@]+@[^\s@]+\.[^\s@]$',
-            'password' => 'required|string|min:8|max:25|confirmed|regex:/(?=.*[0-9])(?=.*[!@#$%^&*])(?=.*[a-z])(?=.*[A-Z])[0-9a-zA-Z!@#$%^&*]/g',
-            'username' => 'required|string|min:3|max:30|unique:users|regex:^[a-zA-Z0-9_-]$',
-            'name' => 'string|max:255',
-            'status' => 'string|max:255',
-            'avatar' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:user,email'],
+            'password' => [
+                'required',
+                'string',
+                'min:8',
+                'max:25',
+                'confirmed',
+                'regex:/^(?=.*[0-9])(?=.*[a-z])(?=.*[!#%*+\-\/=?_~.,@$])[0-9a-zA-Z!#%*+\-\/=?_~.,@$]+$/',
+            ],
+            'username' => [
+                'required',
+                'string',
+                'min:3',
+                'max:30',
+                'unique:user,username',
+                'regex:/^(?=.*[a-zA-Z])[a-zA-Z0-9_-]+$/',
+            ],
+            'name' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'string', 'max:32'],
+            'avatar' => ['nullable', 'file', 'mimes:jpeg,png,jpg,gif,svg', 'max:2048'],
         ];
     }
 
@@ -33,15 +45,14 @@ class RegisterRequest extends FormRequest{
             'email.email' => 'Email is invalid.',
             'email.max' => 'Email must not be greater than 255 characters.',
             'email.unique' => 'Email already exists.',
-            'email.regex' => 'Email is invalid.',
 
             /* Пароль */
             'password.required' => 'Password is required.',
             'password.string' => 'Password must be a string.',
             'password.min' => 'Password must be at least 8 characters.',
-            'password.max' => 'Password must not be greater than 8 characters.',
+            'password.max' => 'Password must not be greater than 25 characters.',
             'password.confirmed' => 'Password confirmation does not match.',
-            'password.regex' => 'Password must contain at least one uppercase letter, one lowercase letter, one number, and one special character.',
+            'password.regex' => 'Password must contain a lowercase letter, a number, and a special character.',
 
             /* Никнейм */
             'username.required' => 'Username is required.',
@@ -57,7 +68,7 @@ class RegisterRequest extends FormRequest{
 
             /* Статус */
             'status.string' => 'Status must be a string.',
-            'status.max' => 'Status must not be greater than 255 characters.',
+            'status.max' => 'Status must not be greater than 32 characters.',
 
             /* Аватар */
             'avatar.image' => 'Avatar must be an image.',

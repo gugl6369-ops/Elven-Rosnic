@@ -32,7 +32,7 @@ class User extends Authenticatable
 
     protected $primaryKey = 'id';
 
-    public const UPDATED_AT = null;
+    public $timestamps = false;
 
     /**
      * @var list<string>
@@ -106,10 +106,5 @@ class User extends Authenticatable
     public function favoriteRecipes(): BelongsToMany
     {
         return $this->belongsToMany(Recipe::class, 'favorite_recipe', 'user_id', 'recipe_id');
-    }
-
-    public function getAuthIdentifierName(): string
-    {
-        return 'username';
     }
 }
