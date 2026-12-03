@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Plant\ViewPlantController;
+use App\Http\Controllers\Social\CommentController;
 use App\Http\Controllers\Social\FavoriteController;
 use App\Http\Controllers\Users\AccountController;
 use Illuminate\Support\Facades\Route;
@@ -15,6 +17,9 @@ $path_page = "../resources/js/pages";
 use Inertia\Inertia;
 
 Route::get('/', [HomeController::class, 'index']);
+Route::get('/plant/{plant}', [ViewPlantController::class, 'show'])
+    ->whereNumber('plant')
+    ->name('plant.show');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', fn () => Inertia::render('auth/AuthPage', [
@@ -34,6 +39,12 @@ Route::middleware('auth')->group(function () {
         ->name('favorites');
     Route::delete('/favorites', [FavoriteController::class, 'deleteFavorite'])
         ->name('favorites');
+
+    Route::post('/comment', [CommentController::class, 'add'])
+        ->name('comment.add');
+    Route::delete('/comment', [CommentController::class, 'delete'])
+        ->name('comment.delete');
+
 
     Route::get('/account', [AccountController::class, 'show'])
         ->name('account');
