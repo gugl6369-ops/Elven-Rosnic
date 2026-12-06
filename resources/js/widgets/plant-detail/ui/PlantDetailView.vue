@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { router } from '@inertiajs/vue3';
-import type { Plant, PlantGenus } from '@/entities/plant';
+import type { Plant, PlantComment, PlantGenus } from '@/entities/plant/model/types';
 import { useAuthUser } from '@/entities/user/store/userStore';
 import { AppIcon } from '@/shared/ui';
 import CommentComposer from '@/features/comment/ui/CommentComposer.vue';
@@ -12,6 +12,7 @@ const props = defineProps<{
     genus: PlantGenus;
     plants: Plant[];
     initialPlantId?: number;
+    commentSort?: 'newest' | 'oldest';
 }>();
 const emit = defineEmits<{ close: [] }>();
 const { authUser } = useAuthUser();
@@ -31,21 +32,38 @@ const description = computed(() => activePlant.value?.description || `${name.val
 const temperature = computed(() => activePlant.value?.temp_min != null && activePlant.value.temp_max != null
     ? `${activePlant.value.temp_min}–${activePlant.value.temp_max} °C`
     : '5–35 °C');
-const displayTags = computed(() => activePlant.value?.tags?.length ? activePlant.value.tags : [
-    { id: -1, name: 'Пробуждает аппетит', category: 'эффекты' },
-    { id: -2, name: 'Поддерживает пищеварение', category: 'эффекты' },
-    { id: -3, name: 'Беременность', category: 'противопоказания' },
-    { id: -4, name: 'Индивидуальная чувствительность', category: 'противопоказания' },
-    { id: -5, name: 'Пряность', category: 'возможные применения' },
-    { id: -6, name: 'Защита растений', category: 'возможные применения' },
-]);
 const relatedPlants = computed(() => props.plants.filter((plant) => plant.id !== activePlant.value?.id));
 const locallyDeletedCommentIds = ref<Set<number>>(new Set());
 const deletingCommentId = ref<number | null>(null);
 const deleteCommentError = ref('');
+const reactingCommentId = ref<number | null>(null);
+const reactionErrorCommentId = ref<number | null>(null);
+const reactionError = ref('');
 const comments = computed(() => (activePlant.value?.comments ?? []).filter(
     (comment) => !locallyDeletedCommentIds.value.has(comment.id),
 ));
+
+const selectedReaction = (comment: PlantComment): 'like' | 'dislike' | null => comment.user_reaction ?? null;
+
+const reactionCount = (comment: PlantComment, type: 'like' | 'dislike'): number => comment.reaction_counts?.[type] ?? 0;
+
+const toggleReaction = (comment: PlantComment, type: 'like' | 'dislike'): void => {
+    if (!authUser.value || reactingCommentId.value !== null) return;
+
+    reactingCommentId.value = comment.id;
+    reactionErrorCommentId.value = comment.id;
+    reactionError.value = '';
+    router.post('/reaction', { comment_id: comment.id, reaction_type: type }, {
+        preserveScroll: true,
+        onError: (errors) => {
+            const firstError = Object.values(errors)[0];
+            reactionError.value = typeof firstError === 'string'
+                ? firstError
+                : 'Не удалось сохранить реакцию.';
+        },
+        onFinish: () => { reactingCommentId.value = null; },
+    });
+};
 
 const deleteComment = (commentId: number): void => {
     if (deletingCommentId.value !== null) return;
@@ -75,6 +93,16 @@ const selectPlant = (plant: Plant): void => {
 const commentDate = (date: string | null): string => date
     ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date))
     : '';
+
+const changeCommentSort = (event: Event): void => {
+    if (!activePlant.value) return;
+
+    const sort = (event.target as HTMLSelectElement).value;
+
+    router.get(`/plant/${activePlant.value.id}`, { comment_sort: sort }, {
+        preserveScroll: true,
+    });
+};
 
 const scrollTo = (id: string): void => {
     activeSection.value = id;
@@ -157,20 +185,6 @@ onUnmounted(() => window.removeEventListener('scroll', updateActiveSection));
                                 </button>
                             </div>
                             <p class="plant-detail-copy">{{ description }}</p>
-                            <div class="plant-detail-tags">
-                                <span v-for="tag in ['Лекарственное', 'Душистое', 'Садовое']" :key="tag">{{ tag }}</span>
-                            </div>
-                        </div>
-
-                        <div class="plant-detail-panel plant-detail-chemistry">
-                            <div class="plant-detail-chemistry__icon"><span>✳</span></div>
-                            <div>
-                                <p class="plant-detail-eyebrow">Особенности</p>
-                                <h3>Химический состав</h3>
-                                <div class="plant-detail-tags">
-                                    <span>Туйон</span><span>Эфирные масла</span><span>Сесквитерпеновые лактоны</span>
-                                </div>
-                            </div>
                         </div>
 
                         <div class="plant-detail-facts">
@@ -188,7 +202,7 @@ onUnmounted(() => window.removeEventListener('scroll', updateActiveSection));
                             </article>
                         </div>
 
-                        <PlantTagGroups :tags="displayTags" />
+                        <PlantTagGroups :tags="activePlant?.tags ?? []" />
 
                         <div class="plant-detail-panel plant-detail-usage">
                             <p class="plant-detail-eyebrow">Как использовать</p>
@@ -232,7 +246,17 @@ onUnmounted(() => window.removeEventListener('scroll', updateActiveSection));
 
                     <section id="plant-comments" class="plant-detail-section">
                         <div class="plant-detail-panel plant-detail-panel--section">
-                            <div class="plant-detail-section-heading"><div><p class="plant-detail-eyebrow">Опыт сообщества</p><h2>Комментарии</h2></div><span class="plant-detail-count">{{ comments.length }}</span></div>
+                            <div class="plant-detail-section-heading">
+                                <div><p class="plant-detail-eyebrow">Опыт сообщества</p><h2>Комментарии</h2></div>
+                                <div class="plant-comment-tools">
+                                    <label class="sr-only" for="plant-comment-sort">Сортировка комментариев</label>
+                                    <select id="plant-comment-sort" :value="commentSort ?? 'newest'" @change="changeCommentSort">
+                                        <option value="newest">Сначала новые</option>
+                                        <option value="oldest">Сначала старые</option>
+                                    </select>
+                                    <span class="plant-detail-count">{{ comments.length }}</span>
+                                </div>
+                            </div>
                             <article v-for="comment in comments" :key="comment.id" class="plant-comment">
                                 <span class="plant-comment__avatar">{{ (comment.user?.name || comment.user?.username || 'С').slice(0, 1) }}</span>
                                 <div class="plant-comment__body">
@@ -249,6 +273,15 @@ onUnmounted(() => window.removeEventListener('scroll', updateActiveSection));
                                         </button>
                                     </div>
                                     <p>{{ comment.content }}</p>
+                                    <div class="plant-comment__reactions" aria-label="Реакции">
+                                        <button type="button" :aria-pressed="selectedReaction(comment) === 'like'" :disabled="!authUser || reactingCommentId !== null" @click="toggleReaction(comment, 'like')">
+                                            <span aria-hidden="true">↑</span>{{ reactionCount(comment, 'like') }}
+                                        </button>
+                                        <button type="button" :aria-pressed="selectedReaction(comment) === 'dislike'" :disabled="!authUser || reactingCommentId !== null" @click="toggleReaction(comment, 'dislike')">
+                                            <span aria-hidden="true">↓</span>{{ reactionCount(comment, 'dislike') }}
+                                        </button>
+                                    </div>
+                                    <p v-if="reactionError && reactionErrorCommentId === comment.id" class="plant-comment__error" role="alert">{{ reactionError }}</p>
                                 </div>
                             </article>
                             <p v-if="deleteCommentError" class="plant-comment__error" role="alert">{{ deleteCommentError }}</p>

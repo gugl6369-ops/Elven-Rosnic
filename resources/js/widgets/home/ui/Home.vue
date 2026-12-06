@@ -86,6 +86,10 @@ const openPlant = (plant: Plant): void => {
     router.visit(`/plant/${plant.id}`);
 };
 
+const filterByTag = (tagId: number): void => {
+    router.get('/catalog', { tag: tagId });
+};
+
 const loadMorePlants = (): void => {
     if (loading.value || currentPage.value >= lastPage.value) {
         return;
@@ -158,13 +162,14 @@ onUnmounted(() => {
                         <AppIcon name="chevron" />
                     </button>
                 </div>
-                <div ref="historyRow" class="mt-4 flex gap-4 overflow-x-auto pb-2">
+                <div ref="historyRow" class="home-history-row mt-4 flex gap-4 overflow-x-auto pb-2">
                     <PlantCard
                         v-for="group in historyGroups"
                         :key="group[0].genus_id"
+                        :genus="group[0].genus"
                         :plants="group"
-                        variant="history"
                         @open="openPlant"
+                        @tag-select="filterByTag($event.id)"
                     />
                 </div>
             </section>
@@ -174,12 +179,14 @@ onUnmounted(() => {
                     <div><p class="plant-detail-eyebrow">Найдите своё растение</p><h2 class="text-2xl font-semibold text-[#1e3f3a]">Рекомендации</h2></div>
                     <span class="hidden text-sm text-[#72827d] sm:block">{{ loadedPlants.length }} растений в подборке</span>
                 </div>
-                <div class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+                <div class="home-recommendation-grid">
                     <PlantCard
                         v-for="group in recommendationGroups"
                         :key="group[0].genus_id"
+                        :genus="group[0].genus"
                         :plants="group"
                         @open="openPlant"
+                        @tag-select="filterByTag($event.id)"
                     />
                 </div>
                 <div v-if="currentPage < lastPage" ref="plantMore" class="h-8" />

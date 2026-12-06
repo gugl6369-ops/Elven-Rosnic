@@ -7,11 +7,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Plant;
 use App\Models\Recipe;
 use App\Services\Social\FavoriteService;
-use http\Message;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use function Sodium\add;
+
 
 class FavoriteController extends Controller{
 

@@ -9,6 +9,7 @@ type PlantPageData = {
     plants?: Plant[];
     plantId?: number;
     plant_id?: number;
+    commentSort?: 'newest' | 'oldest';
 };
 
 const props = defineProps<PlantPageData & { '0'?: PlantPageData }>();
@@ -29,6 +30,7 @@ const initialPlantId = computed(() => {
 
     return props.plantId ?? props.plant_id ?? nestedData.value?.plantId ?? (pathId ? Number(pathId) : undefined);
 });
+const commentSort = computed(() => props.commentSort ?? nestedData.value?.commentSort ?? 'newest');
 
 const close = (): void => {
     router.visit('/');
@@ -40,6 +42,7 @@ const close = (): void => {
         :genus="genus"
         :plants="plants"
         :initial-plant-id="initialPlantId"
+        :comment-sort="commentSort"
         @close="close"
     />
 </template>

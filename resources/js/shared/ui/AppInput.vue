@@ -8,6 +8,9 @@ interface IProps {
     placeholder: string;
     type?: string;
     required?: boolean;
+    autocomplete?: string;
+    minlength?: number;
+    maxlength?: number;
 }
 
 const props = withDefaults(defineProps<IProps>(), {
@@ -50,6 +53,9 @@ const checkType = computed<string>(() => {
                 v-model="model"
                 :type="checkType"
                 :required="required"
+                :autocomplete="autocomplete"
+                :minlength="minlength"
+                :maxlength="maxlength"
                 :placeholder="placeholder"
                 :disabled="disabled"
                 class="h-[44px] w-full bg-white px-4 rounded-[18px] text-sm text-[#203f39] outline-none transition"

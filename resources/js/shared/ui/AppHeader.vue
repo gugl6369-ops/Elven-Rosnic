@@ -31,8 +31,14 @@ const menuItems = computed(() => {
 });
 
 const submitSearch = (): void => {
-    router.get('/catalog', { search: searchDraft.value.trim() }, {
-        preserveScroll: true,
+    router.post('/catalog', { search: searchDraft.value.trim() }, {
+        preserveScroll: false,
+    });
+};
+
+const logout = (): void => {
+    router.post('/logout', {}, {
+        onFinish: closeMenu,
     });
 };
 
@@ -174,6 +180,14 @@ onUnmounted(() => {
                         >
                             {{ item.label }}
                         </AppLink>
+                        <button
+                            type="button"
+                            role="menuitem"
+                            class="block w-full py-1 text-left text-[15px] whitespace-nowrap text-[#1e3f3a] transition-opacity hover:opacity-70"
+                            @click="logout"
+                        >
+                            Выйти
+                        </button>
                     </div>
                 </div>
             </div>

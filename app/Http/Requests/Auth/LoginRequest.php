@@ -19,15 +19,13 @@ class LoginRequest extends FormRequest{
     }
     public function messages() : array {
         return [
-            /* Логин */
-            'login.required' => 'Login: required field.',
-            'login.string' => 'Login: must be of type string',
-            'login.max' => 'Login must not be greater than 255 characters.',
-
-            /* Пароль */
-            'password.required' => 'Password: required field.',
-            'password.string' => 'Password: must be of type string.',
-            'password.max' => 'Password must not be greater than 25 characters.',
+            'login.required' => 'Введите логин.',
+            'login.string' => 'Логин должен быть строкой.',
+            'login.max' => 'Логин не должен превышать 255 символов.',
+            'password.required' => 'Введите пароль.',
+            'password.string' => 'Пароль должен быть строкой.',
+            'password.max' => 'Пароль не должен превышать 25 символов.',
+            'remember.boolean' => 'Некорректное значение для запоминания входа.',
         ];
     }
 }

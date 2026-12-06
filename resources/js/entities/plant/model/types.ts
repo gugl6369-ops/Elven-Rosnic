@@ -44,4 +44,6 @@ export type PlantComment = {
         name?: string | null;
         username?: string | null;
     };
+    reaction_counts?: { like?: number; dislike?: number };
+    user_reaction?: 'like' | 'dislike' | null;
 };

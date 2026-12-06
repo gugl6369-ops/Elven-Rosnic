@@ -23,13 +23,13 @@ class ContinueRegisterRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'name.string' => 'Name must be a string.',
-            'name.max' => 'Name must not be greater than 255 characters.',
-            'status.string' => 'Status must be a string.',
-            'status.max' => 'Status must not be greater than 32 characters.',
-            'avatar.file' => 'Avatar must be a file.',
-            'avatar.mimes' => 'Avatar must be a file of type: jpeg, png, jpg, gif, svg.',
-            'avatar.max' => 'Avatar must not be greater than 2048 kilobytes.',
+            'name.string' => 'Имя должно быть строкой.',
+            'name.max' => 'Имя не должно превышать 255 символов.',
+            'status.string' => 'Статус должен быть строкой.',
+            'status.max' => 'Статус не должен превышать 32 символа.',
+            'avatar.file' => 'Загрузите файл аватара.',
+            'avatar.mimes' => 'Аватар должен быть в формате JPEG, PNG, JPG, GIF или SVG.',
+            'avatar.max' => 'Размер аватара не должен превышать 2 МБ.',
         ];
     }
 }

@@ -25,8 +25,16 @@ class CommentRequests extends FormRequest{
 
     public function messages() : array{
         return [
-            'content.string' => 'Content must be a string.',
-            'content.max' => 'Content must not be greater than 255 characters.',
+            'entity_type.required' => 'Выберите тип объекта для комментария.',
+            'entity_type.string' => 'Тип объекта должен быть строкой.',
+            'entity_type.in' => 'Можно оставить комментарий только к растению или рецепту.',
+            'entity_id.required' => 'Не выбран объект для комментария.',
+            'entity_id.integer' => 'Идентификатор объекта должен быть целым числом.',
+            'entity_id.exists' => 'Выбранный объект не найден.',
+            'content.required' => 'Введите текст комментария.',
+            'content.string' => 'Текст комментария должен быть строкой.',
+            'content.min' => 'Комментарий должен содержать не менее 3 символов.',
+            'content.max' => 'Комментарий не должен превышать 255 символов.',
         ];
     }
 }

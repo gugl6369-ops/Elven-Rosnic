@@ -19,4 +19,13 @@ class CommentDeleteRequest extends FormRequest
             'comment' => ['required', 'integer', Rule::exists('comment', 'id')],
         ];
     }
+
+    public function messages(): array
+    {
+        return [
+            'comment.required' => 'Не выбран комментарий для удаления.',
+            'comment.integer' => 'Идентификатор комментария должен быть целым числом.',
+            'comment.exists' => 'Комментарий не найден.',
+        ];
+    }
 }

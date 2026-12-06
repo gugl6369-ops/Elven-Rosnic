@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $id
- * @property string $genus_name
+ * @property string $name
+ * @property string $subname
  */
 class Genus extends Model
 {
@@ -15,7 +16,6 @@ class Genus extends Model
 
     protected $table = 'genus';
 
-    protected $primaryKey = 'id';
 
     /**
      * @var list<string>

@@ -49,6 +49,7 @@ class User extends Authenticatable
         'vk',
         'telegram',
         'is_admin',
+        'is_blocked',
     ];
 
     /**

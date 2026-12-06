@@ -28,7 +28,7 @@ const categories = [
                     {{ tag.name }}
                 </span>
                 <p v-if="!props.tags?.some((item) => item.category === category.key)" class="text-sm text-[#73827d]">
-                    Информация появится в карточке растения.
+                    Нет данных для этой категории.
                 </p>
             </div>
         </section>

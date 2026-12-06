@@ -37,16 +37,6 @@ class Recipe extends Model
         'healthy',
     ];
 
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'healthy' => 'boolean',
-        ];
-    }
-
     /** @return HasMany<RecipePlant, $this> */
     public function recipePlants(): HasMany
     {

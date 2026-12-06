@@ -53,7 +53,7 @@ const sectionStyle = computed(() => ({
 
         <div class="relative mx-auto flex min-h-[calc(100dvh-4.5rem)] w-full max-w-6xl flex-col px-4 py-6 sm:px-6 sm:py-8">
             <div class="absolute top-6 right-4 sm:right-6">
-                <IconButton label="Настройки" shape="square">
+                <IconButton label="Настройки" href="/settings" shape="square">
                     <AppIcon name="gear" />
                 </IconButton>
             </div>

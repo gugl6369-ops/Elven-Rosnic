@@ -28,40 +28,41 @@ class RegisterRequest extends FormRequest{
     public function messages() : array{
         return [
             /* Почта */
-            'email.required' => 'Email is required.',
-            'email.string' => 'Email must be a string.',
-            'email.email' => 'Email is invalid.',
-            'email.max' => 'Email must not be greater than 255 characters.',
-            'email.unique' => 'Email already exists.',
+            'email.required' => 'Введите адрес электронной почты.',
+            'email.string' => 'Адрес электронной почты должен быть строкой.',
+            'email.email' => 'Введите корректный адрес электронной почты.',
+            'email.max' => 'Адрес электронной почты не должен превышать 255 символов.',
+            'email.unique' => 'Пользователь с таким адресом электронной почты уже зарегистрирован.',
 
             /* Пароль */
-            'password.required' => 'Password is required.',
-            'password.string' => 'Password must be a string.',
-            'password.min' => 'Password must be at least 8 characters.',
-            'password.max' => 'Password must not be greater than 25 characters.',
-            'password.confirmed' => 'Password confirmation does not match.',
-            'password.regex' => 'Password must contain a lowercase letter, a number, and a special character.',
+            'password.required' => 'Введите пароль.',
+            'password.string' => 'Пароль должен быть строкой.',
+            'password.min' => 'Пароль должен содержать не менее 8 символов.',
+            'password.max' => 'Пароль не должен превышать 25 символов.',
+            'password.confirmed' => 'Пароли не совпадают.',
+            'password.regex' => 'Пароль должен содержать строчную латинскую букву, цифру и специальный символ.',
 
             /* Никнейм */
-            'username.required' => 'Username is required.',
-            'username.string' => 'Username must be a string.',
-            'username.min' => 'Username must be at least 3 characters.',
-            'username.max' => 'Username must not be greater than 30 characters.',
-            'username.unique' => 'Username already exists.',
-            'username.regex' => 'Username may contain only letters, numbers, underscores, and hyphens.',
+            'username.required' => 'Введите имя пользователя.',
+            'username.string' => 'Имя пользователя должно быть строкой.',
+            'username.min' => 'Имя пользователя должно содержать не менее 3 символов.',
+            'username.max' => 'Имя пользователя не должно превышать 30 символов.',
+            'username.unique' => 'Это имя пользователя уже занято.',
+            'username.regex' => 'Имя пользователя может содержать только латинские буквы, цифры, подчёркивания и дефисы.',
 
             /* Имя */
-            'name.string' => 'Name must be a string.',
-            'name.max' => 'Name must not be greater than 255 characters.',
+            'name.string' => 'Имя должно быть строкой.',
+            'name.max' => 'Имя не должно превышать 255 символов.',
 
             /* Статус */
-            'status.string' => 'Status must be a string.',
-            'status.max' => 'Status must not be greater than 32 characters.',
+            'status.string' => 'Статус должен быть строкой.',
+            'status.max' => 'Статус не должен превышать 32 символа.',
 
             /* Аватар */
-            'avatar.image' => 'Avatar must be an image.',
-            'avatar.mimes' => 'Avatar must be a file of type: jpeg, png, jpg, gif, svg.',
-            'avatar.max' => 'Avatar must not be greater than 2048 kilobytes.',
+            'avatar.file' => 'Загрузите файл аватара.',
+            'avatar.image' => 'Аватар должен быть изображением.',
+            'avatar.mimes' => 'Аватар должен быть в формате JPEG, PNG, JPG, GIF или SVG.',
+            'avatar.max' => 'Размер аватара не должен превышать 2 МБ.',
         ];
     }
 }

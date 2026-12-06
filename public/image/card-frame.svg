@@ -1,0 +1,26 @@
+<svg
+  width="295"
+  height="412"
+  viewBox="0 0 295 412"
+  fill="none"
+  xmlns="http://www.w3.org/2000/svg"
+>
+  <path
+    d="
+      M15 0
+      H122.5
+      L147.5 22
+      L172.5 0
+      H280
+      Q295 0 295 15
+      V397
+      Q295 412 280 412
+      H15
+      Q0 412 0 397
+      V15
+      Q0 0 15 0
+      Z
+    "
+    fill="#F9F9F9"
+  />
+</svg>
