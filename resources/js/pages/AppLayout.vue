@@ -5,7 +5,7 @@ import AppHeader from '@/shared/ui/AppHeader.vue';
 import ToastMessage from '@/shared/ui/ToastMessage.vue';
 
 const page = usePage();
-const showHeader = computed(() => !page.component.startsWith('admin/'));
+const showHeader = computed(() => !page.component.startsWith('admin/') && page.component !== 'ErrorPage');
 </script>
 
 <template>

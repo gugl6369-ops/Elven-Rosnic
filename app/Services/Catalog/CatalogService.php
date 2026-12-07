@@ -3,6 +3,7 @@
 namespace App\Services\Catalog;
 
 use App\Models\Plant;
+use App\Models\Recipe;
 use App\Models\Tag;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,6 +23,33 @@ class CatalogService
     public function getTags(): Collection
     {
         return Tag::query()->orderBy('category')->orderBy('name')->get();
+    }
+
+    /** @return Collection<int, Recipe> */
+    public function getRecipes(string $search = '', ?User $user = null, ?int $tagId = null): Collection
+    {
+        $query = Recipe::query()->with(['plants:id,name,genus_id', 'tags:id,name,category'])->withCount('favorites');
+
+        if ($user) {
+            $query->withExists(['favorites as is_favorite' => fn (Builder $favorites) => $favorites->where('user_id', $user->id)]);
+        }
+        if ($tagId !== null) {
+            $query->where(fn (Builder $recipes) => $recipes
+                ->whereHas('tags', fn (Builder $tags) => $tags->whereKey($tagId))
+                ->orWhereHas('plants.tags', fn (Builder $tags) => $tags->whereKey($tagId)));
+        }
+        if (trim($search) !== '') {
+            $like = '%'.trim($search).'%';
+            $query->where(fn (Builder $recipes) => $recipes
+                ->where('name', 'ILIKE', $like)
+                ->orWhere('additional', 'ILIKE', $like)
+                ->orWhere('description', 'ILIKE', $like)
+                ->orWhere('recipe', 'ILIKE', $like)
+                ->orWhereHas('plants', fn (Builder $plants) => $plants->where('name', 'ILIKE', $like)
+                    ->orWhereHas('genus', fn (Builder $genus) => $genus->where('name', 'ILIKE', $like)->orWhere('subname', 'ILIKE', $like))));
+        }
+
+        return $query->orderBy('id')->get();
     }
 
     /** @return Collection<int, Plant> */

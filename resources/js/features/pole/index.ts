@@ -1,2 +1,3 @@
 export { BackgroundButton, PoleField, PolePlantPanel } from './ui';
-export type { Pole, PolePlant } from './model/types';
+export { savePole } from './api/poleApi';
+export type { FavoritePolePlant, Pole, PolePlant } from './model/types';

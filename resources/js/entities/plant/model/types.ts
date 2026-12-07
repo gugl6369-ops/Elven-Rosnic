@@ -27,6 +27,15 @@ export type Plant = {
     favorites_count?: number;
     is_favorite?: boolean;
     added_at?: string | null;
+    recipes?: {
+        id: number;
+        name: string;
+        additional: string | null;
+        description?: string | null;
+        image_url: string | null;
+        favorites_count?: number;
+        is_favorite?: boolean;
+    }[];
 };
 
 export type PlantTag = {

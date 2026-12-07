@@ -1,299 +1,143 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
-import { router } from '@inertiajs/vue3';
-import type { Plant, PlantComment, PlantGenus } from '@/entities/plant/model/types';
-import { useAuthUser } from '@/entities/user/store/userStore';
-import { AppIcon } from '@/shared/ui';
-import CommentComposer from '@/features/comment/ui/CommentComposer.vue';
-import PlantDetailNav from './PlantDetailNav.vue';
+import { usePlantDetail, type PlantDetailProps } from '../model/usePlantDetail';
+import { AppIcon, DetailNav } from '@/shared/ui';
+import { CommentsSection } from '@/features/comment';
+import { RecipeCard, openRecipe } from '@/entities/recipe';
 import PlantTagGroups from './PlantTagGroups.vue';
+import waterIcon from '@/assets/incons/water.svg';
+import tempIcon from '@/assets/incons/temp.svg';
+import weatherIcon from '@/assets/incons/pogoda.svg';
+import typeIcon from '@/assets/incons/type.svg';
 
-const props = defineProps<{
-    genus: PlantGenus;
-    plants: Plant[];
-    initialPlantId?: number;
-    commentSort?: 'newest' | 'oldest';
-}>();
+const props = defineProps<PlantDetailProps>();
 const emit = defineEmits<{ close: [] }>();
-const { authUser } = useAuthUser();
-
-const activeSection = ref('overview');
-const activePlantId = ref<number | null>(props.initialPlantId ?? props.plants[0]?.id ?? null);
-const activePlant = computed(() => props.plants.find((plant) => plant.id === activePlantId.value) ?? props.plants[0] ?? null);
-watch(() => [props.initialPlantId, props.plants.map((plant) => plant.id).join(',')], () => {
-    activePlantId.value = props.plants.some((plant) => plant.id === props.initialPlantId)
-        ? props.initialPlantId ?? null
-        : props.plants[0]?.id ?? null;
-});
-const name = computed(() => props.genus.name);
-const latinName = computed(() => props.genus.subname || '');
-const selectedPlantName = computed(() => activePlant.value?.name ?? name.value);
-const description = computed(() => activePlant.value?.description || `${name.value} — род травянистых и полукустарниковых растений семейства Астровые. В ботанической литературе виды этого рода ценят за выразительный аромат, разнообразие форм и широкое применение.`);
-const temperature = computed(() => activePlant.value?.temp_min != null && activePlant.value.temp_max != null
-    ? `${activePlant.value.temp_min}–${activePlant.value.temp_max} °C`
-    : '5–35 °C');
-const relatedPlants = computed(() => props.plants.filter((plant) => plant.id !== activePlant.value?.id));
-const locallyDeletedCommentIds = ref<Set<number>>(new Set());
-const deletingCommentId = ref<number | null>(null);
-const deleteCommentError = ref('');
-const reactingCommentId = ref<number | null>(null);
-const reactionErrorCommentId = ref<number | null>(null);
-const reactionError = ref('');
-const comments = computed(() => (activePlant.value?.comments ?? []).filter(
-    (comment) => !locallyDeletedCommentIds.value.has(comment.id),
-));
-
-const selectedReaction = (comment: PlantComment): 'like' | 'dislike' | null => comment.user_reaction ?? null;
-
-const reactionCount = (comment: PlantComment, type: 'like' | 'dislike'): number => comment.reaction_counts?.[type] ?? 0;
-
-const toggleReaction = (comment: PlantComment, type: 'like' | 'dislike'): void => {
-    if (!authUser.value || reactingCommentId.value !== null) return;
-
-    reactingCommentId.value = comment.id;
-    reactionErrorCommentId.value = comment.id;
-    reactionError.value = '';
-    router.post('/reaction', { comment_id: comment.id, reaction_type: type }, {
-        preserveScroll: true,
-        onError: (errors) => {
-            const firstError = Object.values(errors)[0];
-            reactionError.value = typeof firstError === 'string'
-                ? firstError
-                : 'Не удалось сохранить реакцию.';
-        },
-        onFinish: () => { reactingCommentId.value = null; },
-    });
-};
-
-const deleteComment = (commentId: number): void => {
-    if (deletingCommentId.value !== null) return;
-
-    deletingCommentId.value = commentId;
-    deleteCommentError.value = '';
-
-    router.delete('/comment', {
-        data: { comment: commentId },
-        preserveScroll: true,
-        onSuccess: () => {
-            locallyDeletedCommentIds.value = new Set([...locallyDeletedCommentIds.value, commentId]);
-        },
-        onError: () => {
-            deleteCommentError.value = 'Не удалось удалить комментарий. Попробуйте ещё раз.';
-        },
-        onFinish: () => {
-            deletingCommentId.value = null;
-        },
-    });
-};
-
-const selectPlant = (plant: Plant): void => {
-    activePlantId.value = plant.id;
-};
-
-const commentDate = (date: string | null): string => date
-    ? new Intl.DateTimeFormat('ru-RU', { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(date))
-    : '';
-
-const changeCommentSort = (event: Event): void => {
-    if (!activePlant.value) return;
-
-    const sort = (event.target as HTMLSelectElement).value;
-
-    router.get(`/plant/${activePlant.value.id}`, { comment_sort: sort }, {
-        preserveScroll: true,
-    });
-};
-
-const scrollTo = (id: string): void => {
-    activeSection.value = id;
-    document.getElementById(`plant-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-};
-
-const updateActiveSection = (): void => {
-    const ids = ['overview', 'recipes', 'similar', 'comments'];
-    const nearest = ids
-        .map((id) => ({ id, top: document.getElementById(`plant-${id}`)?.getBoundingClientRect().top ?? Infinity }))
-        .filter((section) => section.top < window.innerHeight * 0.55)
-        .at(-1);
-
-    if (nearest) activeSection.value = nearest.id;
-};
-
-onMounted(() => window.addEventListener('scroll', updateActiveSection, { passive: true }));
-onUnmounted(() => window.removeEventListener('scroll', updateActiveSection));
+const {
+    activeSection, activePlant, name, latinName, selectedPlantName, description, temperature,
+    relatedPlants, select, scrollTo, togglePlantFavorite, favoriteProcessing,
+} = usePlantDetail(props);
 </script>
 
 <template>
-    <main class="plant-detail-page">
-        <div class="plant-detail-shell">
-            <aside class="plant-detail-gallery" aria-label="Растения этого рода">
-                <button class="plant-detail-back" type="button" @click="emit('close')">
-                    <AppIcon name="chevron" class="rotate-180" /> Назад к каталогу
+    <main class="grid grid-cols-[minmax(0,1fr)] justify-items-center min-h-[calc(100dvh-4.5rem)] text-[#1d4039] bg-[#f7f8f6]">
+        <div class="grid w-full max-w-[1500px] grid-cols-[minmax(300px,.85fr)_minmax(0,1.55fr)] gap-[clamp(24px,3vw,52px)] px-[clamp(16px,3vw,42px)] pt-8 pb-[72px] max-[980px]:grid-cols-[minmax(220px,.68fr)_minmax(0,1.4fr)] max-[980px]:gap-[22px] max-[980px]:px-[18px] max-[700px]:block max-[700px]:px-[14px] max-[700px]:pt-[18px] max-[700px]:pb-[46px]">
+            <aside class="relative flex h-auto min-h-0 flex-col pb-[18px] min-[701px]:sticky min-[701px]:top-[90px] min-[701px]:h-[calc(100dvh-112px)] min-[701px]:min-h-[580px] min-[701px]:pb-0 max-[700px]:relative max-[700px]:top-auto max-[700px]:h-auto max-[700px]:min-h-0 max-[700px]:pb-[18px]" aria-label="Растения этого рода">
+                <button class="flex items-center gap-2 self-start text-[#73827d] text-[13px]" type="button" @click="emit('close')">
+                    <AppIcon name="chevron" class="size-4 rotate-180" /> Назад к каталогу
                 </button>
-                <div class="plant-detail-gallery__title">
-                    <span class="plant-detail-kicker">Растения рода</span>
-                    <h1>{{ name }}</h1>
-                    <p>{{ latinName }}</p>
+                <div class="relative z-[1] px-0 pt-[15px] pb-[14px] pl-[5%] min-[701px]:pt-[22px] min-[701px]:pb-3 min-[701px]:pl-[8%]">
+                    <span class="text-[#8a9892] text-[11px] font-bold tracking-[.14em] uppercase">Растения рода</span>
+                    <h1 class="relative -top-1 text-[#1d4039] text-[clamp(42px,5vw,70px)] font-[850] tracking-[-.06em] leading-[.96] max-[700px]:text-5xl">{{ name }}</h1>
+                    <p class="pt-[10px] text-[#788882] font-[Georgia,serif] text-[15px] italic">{{ latinName }}</p>
                 </div>
-                <div class="plant-detail-current-image">
-                    <img v-if="activePlant?.image_url" :src="activePlant.image_url" :alt="activePlant.name" />
+                <div class="grid h-[clamp(210px,30vh,340px)] min-h-0 flex-none place-items-center overflow-hidden rounded-[26px] bg-[radial-gradient(ellipse_at_50%_62%,#e8f1e4_0%,#f7f9f6_69%)] max-[700px]:h-[min(52vw,260px)] max-[700px]:min-h-[170px] max-[700px]:max-h-[260px]">
+                    <img v-if="activePlant?.image_url" class="size-full p-3 object-contain drop-shadow-[0_14px_14px_rgb(41_80_46_/_10%)]" :src="activePlant.image_url" :alt="activePlant.name" />
                     <AppIcon v-else name="leaf" class="h-20 w-20" />
                 </div>
-                <p class="plant-detail-selector-count">{{ plants.length }} {{ plants.length === 1 ? 'растение' : 'растений' }} в этом роде</p>
-                <div v-if="plants.length" class="plant-detail-plant-list">
+                <div v-if="plants.length" class="min-h-0 pt-5 min-[701px]:flex-1">
+                    <div class="flex items-center justify-between gap-2 pb-2 px-1">
+                        <h2 class="text-[#315d50] text-[12px] font-semibold">Растения рода</h2>
+                        <span class="text-[#8a9892] text-[11px]">{{ plants.length }}</span>
+                    </div>
+                    <div class="flex w-[calc(100vw-28px)] gap-2 overflow-x-auto overflow-y-hidden px-0.5 pb-2 [scrollbar-color:#bed0c5_transparent] [scrollbar-width:thin] min-[701px]:grid min-[701px]:w-auto min-[701px]:max-h-full min-[701px]:content-start min-[701px]:gap-2 min-[701px]:overflow-x-hidden min-[701px]:overflow-y-auto min-[701px]:pr-1.5">
                     <button
-                        v-for="(plant, index) in plants"
+                        v-for="plant in plants"
                         :key="plant.id"
                         type="button"
-                        class="plant-detail-plant-option"
-                        :class="{ 'plant-detail-plant-option--active': activePlant?.id === plant.id }"
+                        class="grid min-w-[190px] min-h-[70px] grid-cols-[46px_minmax(0,1fr)_14px] items-center gap-2 px-2.5 py-2 rounded-2xl border border-[#e4ebe6] text-left text-[#1d4039] bg-white transition-[border-color,background,box-shadow] duration-200 hover:border-[#a7c3b4] min-[701px]:min-w-0 min-[701px]:min-h-[70px] min-[701px]:grid-cols-[46px_minmax(0,1fr)_14px] min-[701px]:gap-2.5 min-[701px]:px-2 min-[701px]:py-1.5"
+                        :class="activePlant?.id === plant.id ? 'border-[#236357] bg-[#eff5f0] shadow-[0_4px_12px_rgb(29_64_57_/_8%)]' : 'shadow-[0_2px_8px_rgb(29_64_57_/_3%)]'"
                         :aria-pressed="activePlant?.id === plant.id"
-                        @click="selectPlant(plant)"
+                        @click="select(plant)"
                     >
-                        <span class="plant-detail-plant-option__index">{{ String(index + 1).padStart(2, '0') }}</span>
-                        <span class="plant-detail-plant-option__image">
-                            <img v-if="plant.image_url" :src="plant.image_url" :alt="''" />
+                        <span class="grid size-[46px] place-items-center overflow-hidden rounded-xl bg-[#f5f8f4]">
+                            <img v-if="plant.image_url" class="size-full p-0.5 object-contain" :src="plant.image_url" alt="" />
                             <AppIcon v-else name="leaf" />
                         </span>
-                        <span class="plant-detail-plant-option__copy">
-                            <strong>{{ plant.name }}</strong>
-                            <small>{{ latinName }}</small>
+                        <span class="grid min-w-0 gap-0.5">
+                            <strong class="overflow-hidden text-ellipsis whitespace-nowrap text-[12px] font-semibold">{{ plant.name }}</strong>
+                            <small class="overflow-hidden text-ellipsis whitespace-nowrap text-[#8b9992] font-[Georgia,serif] text-[10px] italic">{{ latinName }}</small>
                         </span>
-                        <AppIcon name="chevron" class="plant-detail-plant-option__arrow" />
+                        <AppIcon name="chevron" :tone="activePlant?.id === plant.id ? 'green' : 'muted'" class="size-3.5" />
                     </button>
+                    </div>
                 </div>
-                <div v-else class="plant-detail-panel plant-detail-empty">
+                <div v-else class="grid min-h-[110px] flex-1 content-center justify-items-center gap-[9px] p-[clamp(20px,2.4vw,34px)] rounded-[25px] border border-[#edf0ed] pl-[8%] text-center text-[#779181] bg-white shadow-[0_8px_26px_rgb(29_64_57_/_3%)] max-[700px]:rounded-[19px] max-[700px]:pl-0">
                     <AppIcon name="leaf" class="h-8 w-8" />
-                    <p>Пока нет растений этого рода.</p>
+                    <p class="text-[#7d8c85] text-[13px]">Пока нет растений этого рода.</p>
                 </div>
             </aside>
 
-            <div class="plant-detail-content">
-                <PlantDetailNav :active-section="activeSection" @navigate="scrollTo" />
+            <div class="grid min-w-0 gap-3 pr-0 min-[981px]:pr-[68px] max-[980px]:pr-12 max-[700px]:pr-0">
+                <DetailNav :active-section="activeSection" :favorite-count="activePlant?.favorites_count" :is-favorite="activePlant?.is_favorite" :favorite-pending="favoriteProcessing" @navigate="scrollTo" @favorite="togglePlantFavorite" />
 
-                <div class="plant-detail-sections">
-                    <section id="plant-overview" class="plant-detail-section">
-                        <div class="plant-detail-panel plant-detail-intro">
-                            <div class="plant-detail-heading-row">
+                <div class="flex flex-col gap-[14px] max-[700px]:gap-[10px]">
+                    <section id="plant-overview" class="scroll-mt-6">
+                        <div class="rounded-[25px] border border-[#edf0ed] p-[clamp(20px,2.4vw,34px)] bg-white shadow-[0_8px_26px_rgb(29_64_57_/_3%)] max-[700px]:rounded-[19px]">
+                            <div class="flex items-center justify-between gap-[18px]">
                                 <div>
-                                    <p class="plant-detail-eyebrow">Знакомство с растением</p>
-                                    <h2>{{ selectedPlantName }}</h2>
+                                    <p class="text-[#8a9892] text-[11px] font-bold tracking-[.14em] uppercase">Знакомство с растением</p>
+                                    <h2 class="pt-1 text-[clamp(23px,2.3vw,32px)] font-[650] tracking-[-.035em]">{{ selectedPlantName }}</h2>
                                 </div>
-                                <button type="button" class="plant-detail-favorite" aria-label="Добавить в избранное">
-                                    <AppIcon name="heartLine" class="h-6 w-6" />
-                                    <span>{{ activePlant?.favorites_count ?? 0 }}</span>
-                                </button>
                             </div>
-                            <p class="plant-detail-copy">{{ description }}</p>
+                            <p class="max-w-[850px] py-5 text-[#4f625b] text-[15px] leading-[1.8] max-[700px]:text-[13px] max-[700px]:leading-[1.7]">{{ description }}</p>
                         </div>
 
-                        <div class="plant-detail-facts">
-                            <article class="plant-detail-fact plant-detail-fact--blue">
-                                <AppIcon name="water" /><strong>{{ activePlant?.watering_frequency || '1–2 раза в неделю' }}</strong><span>Полив</span>
+                        <div class="grid grid-cols-4 gap-[10px] max-[980px]:grid-cols-2 max-[700px]:gap-[7px]">
+                            <article class="flex min-h-[124px] flex-col items-center justify-center gap-[6px] rounded-[21px] border border-[#edf0ed] px-2 py-[14px] text-center bg-white max-[700px]:min-h-28 max-[700px]:rounded-2xl">
+                                <img :src="waterIcon" alt="" class="size-9 object-contain" /><strong class="max-w-full text-[#5894c3] text-xs font-[650]">{{ activePlant?.watering_frequency || '1–2 раза в неделю' }}</strong><span class="text-[#8b9691] text-[10px]">Полив</span>
                             </article>
-                            <article class="plant-detail-fact plant-detail-fact--rose">
-                                <AppIcon name="thermo" /><strong>{{ temperature }}</strong><span>Температура</span>
+                            <article class="flex min-h-[124px] flex-col items-center justify-center gap-[6px] rounded-[21px] border border-[#edf0ed] px-2 py-[14px] text-center bg-white max-[700px]:min-h-28 max-[700px]:rounded-2xl">
+                                <img :src="tempIcon" alt="" class="size-9 object-contain" /><strong class="max-w-full text-[#c96a6a] text-xs font-[650]">{{ temperature }}</strong><span class="text-[#8b9691] text-[10px]">Температура</span>
                             </article>
-                            <article class="plant-detail-fact">
-                                <AppIcon name="sun" /><strong>{{ activePlant?.sunlight || 'Астровые' }}</strong><span>Семейство</span>
+                            <article class="flex min-h-[124px] flex-col items-center justify-center gap-[6px] rounded-[21px] border border-[#edf0ed] px-2 py-[14px] text-center bg-white max-[700px]:min-h-28 max-[700px]:rounded-2xl">
+                                <img :src="typeIcon" alt="" class="size-9 object-contain" /><strong class="max-w-full text-[#1d4039] text-xs font-[650]">{{ activePlant?.sunlight || 'Астровые' }}</strong><span class="text-[#8b9691] text-[10px]">Семейство</span>
                             </article>
-                            <article class="plant-detail-fact plant-detail-fact--muted">
-                                <AppIcon name="ruler" /><strong>{{ activePlant?.height ? `${activePlant.height} см` : 'Солнце / полутень' }}</strong><span>Условия роста</span>
+                            <article class="flex min-h-[124px] flex-col items-center justify-center gap-[6px] rounded-[21px] border border-[#edf0ed] px-2 py-[14px] text-center bg-white max-[700px]:min-h-28 max-[700px]:rounded-2xl">
+                                <img :src="weatherIcon" alt="" class="size-9 object-contain" /><strong class="max-w-full text-[#87958f] text-xs font-[650]">{{ activePlant?.height ? `${activePlant.height} см` : 'Солнце / полутень' }}</strong><span class="text-[#8b9691] text-[10px]">Условия роста</span>
                             </article>
                         </div>
 
                         <PlantTagGroups :tags="activePlant?.tags ?? []" />
 
-                        <div class="plant-detail-panel plant-detail-usage">
-                            <p class="plant-detail-eyebrow">Как использовать</p>
-                            <h3>Сбор и уход</h3>
-                            <div class="plant-detail-usage__grid">
-                                <div><h4>Сбор</h4><p>{{ activePlant?.collection || 'Собирайте верхушки и листья в период цветения. Выбирайте чистые места вдали от дорог.' }}</p></div>
-                                <div><h4>Подготовка</h4><p>{{ activePlant?.preparation || 'Бережно переберите сырьё и разложите тонким слоем в сухом, хорошо проветриваемом месте.' }}</p></div>
-                                <div><h4>Сушка</h4><p>{{ activePlant?.drying || 'Сушите небольшими пучками в тени, избегая прямых солнечных лучей.' }}</p></div>
-                                <div><h4>Хранение</h4><p>{{ activePlant?.storage || 'Храните сухое сырьё в бумажном пакете или стеклянной банке в тёмном месте.' }}</p></div>
+                        <div class="rounded-[25px] border border-[#edf0ed] p-[clamp(20px,2.4vw,34px)] bg-white shadow-[0_8px_26px_rgb(29_64_57_/_3%)] max-[700px]:rounded-[19px]">
+                            <p class="text-[#8a9892] text-[11px] font-bold tracking-[.14em] uppercase">Как использовать</p>
+                            <h3 class="pt-0.5 pb-5 text-[19px] font-semibold">Сбор и уход</h3>
+                            <div class="grid grid-cols-2 gap-3 pb-3 max-[700px]:grid-cols-1">
+                                <div class="p-[18px] rounded-2xl bg-[#f7f9f7]"><h4 class="pb-2 text-[#315d50] text-sm">Сбор</h4><p class="text-[#687871] text-[13px] leading-[1.7]">{{ activePlant?.collection || 'Собирайте верхушки и листья в период цветения. Выбирайте чистые места вдали от дорог.' }}</p></div>
+                                <div class="p-[18px] rounded-2xl bg-[#f7f9f7]"><h4 class="pb-2 text-[#315d50] text-sm">Подготовка</h4><p class="text-[#687871] text-[13px] leading-[1.7]">{{ activePlant?.preparation || 'Бережно переберите сырьё и разложите тонким слоем в сухом, хорошо проветриваемом месте.' }}</p></div>
+                                <div class="p-[18px] rounded-2xl bg-[#f7f9f7]"><h4 class="pb-2 text-[#315d50] text-sm">Сушка</h4><p class="text-[#687871] text-[13px] leading-[1.7]">{{ activePlant?.drying || 'Сушите небольшими пучками в тени, избегая прямых солнечных лучей.' }}</p></div>
+                                <div class="p-[18px] rounded-2xl bg-[#f7f9f7]"><h4 class="pb-2 text-[#315d50] text-sm">Хранение</h4><p class="text-[#687871] text-[13px] leading-[1.7]">{{ activePlant?.storage || 'Храните сухое сырьё в бумажном пакете или стеклянной банке в тёмном месте.' }}</p></div>
                             </div>
-                            <div class="plant-detail-note"><AppIcon name="leaf" /><span>{{ activePlant?.readiness_check || 'Готовое сырьё легко ломается и сохраняет естественный аромат.' }}</span></div>
+                            <div class="flex items-center gap-[9px] px-[15px] py-[13px] rounded-[13px] text-[#507265] text-xs bg-[#eaf3ed]"><span>{{ activePlant?.readiness_check || 'Готовое сырьё легко ломается и сохраняет естественный аромат.' }}</span></div>
                         </div>
                     </section>
 
-                    <section id="plant-recipes" class="plant-detail-section">
-                        <div class="plant-detail-panel plant-detail-panel--section">
-                            <div class="plant-detail-section-heading"><div><p class="plant-detail-eyebrow">Идеи и инструкции</p><h2>Рецепты</h2></div><span class="plant-detail-count">03</span></div>
-                            <div class="plant-detail-recipe-grid">
-                                <article v-for="recipe in ['Ароматный настой', 'Травяной сбор', 'Саше для дома']" :key="recipe" class="plant-recipe-card">
-                                    <div class="plant-recipe-card__art"><AppIcon name="leaf" /></div>
-                                    <p class="plant-detail-eyebrow">Подборка · 15 минут</p><h3>{{ recipe }}</h3><span>Открыть рецепт <AppIcon name="chevron" /></span>
+                    <section id="plant-recipes" class="scroll-mt-6">
+                        <div class="rounded-[25px] border border-[#edf0ed] p-[clamp(21px,3vw,38px)] bg-white shadow-[0_8px_26px_rgb(29_64_57_/_3%)] max-[700px]:rounded-[19px]">
+                            <div class="flex items-center justify-between gap-[18px]"><div><p class="text-[#8a9892] text-[11px] font-bold tracking-[.14em] uppercase">Идеи и инструкции</p><h2 class="pt-1 text-[clamp(23px,2.3vw,32px)] font-[650] tracking-[-.035em]">Рецепты</h2></div><span v-if="activePlant?.recipes?.length" class="grid size-[38px] place-items-center rounded-full text-[#456a60] text-[13px] bg-[#eef4f0]">{{ String(activePlant.recipes.length).padStart(2, '0') }}</span></div>
+                            <div v-if="activePlant?.recipes?.length" class="grid grid-cols-3 gap-3 pt-6 max-[700px]:grid-cols-2">
+                                <RecipeCard v-for="recipe in activePlant.recipes" :key="recipe.id" :recipe="recipe" @open="openRecipe($event.id)" />
+                            </div>
+                            <p v-else class="pt-5 text-[#7d8c85] text-[13px]">Для этого растения рецептов пока нет.</p>
+                        </div>
+                    </section>
+
+                    <section id="plant-similar" class="scroll-mt-6">
+                        <div class="rounded-[25px] border border-[#edf0ed] p-[clamp(21px,3vw,38px)] bg-white shadow-[0_8px_26px_rgb(29_64_57_/_3%)] max-[700px]:rounded-[19px]">
+                            <div class="flex items-center justify-between gap-[18px]"><div><p class="text-[#8a9892] text-[11px] font-bold tracking-[.14em] uppercase">В той же коллекции</p><h2 class="pt-1 text-[clamp(23px,2.3vw,32px)] font-[650] tracking-[-.035em]">Похожие растения</h2></div><button type="button" class="flex items-center gap-[6px] text-[#397164] text-xs">Смотреть все <AppIcon name="chevron" tone="teal" class="size-[14px]" /></button></div>
+                            <div class="grid grid-cols-3 gap-3 pt-6 max-[700px]:grid-cols-2">
+                                <article v-for="(related, index) in relatedPlants" :key="related.id" class="relative min-w-0 overflow-hidden p-3 rounded-[18px] border border-[#2f685c] bg-[#fcfdfb] max-[700px]:last:hidden">
+                                    <span class="absolute top-[9px] left-[10px] text-[#749086] text-[10px]">0{{ index + 1 }}</span>
+                                    <img v-if="related.image_url" class="block w-full h-[154px] object-contain" :src="related.image_url" :alt="related.name" />
+                                    <AppIcon v-else name="leaf" class="block w-full h-[154px] p-12 text-[#739c6c]" />
+                                    <h3 class="pt-0.5 pb-[3px] text-sm font-[750]">{{ related.name }}</h3><p class="text-[#75867e] font-[Georgia,serif] text-[11px] italic">{{ latinName }}</p>
                                 </article>
+                                <p v-if="relatedPlants.length === 0" class="col-span-full text-[#7d8c85] text-[13px]">Других растений в этом роде пока нет.</p>
                             </div>
                         </div>
                     </section>
 
-                    <section id="plant-similar" class="plant-detail-section">
-                        <div class="plant-detail-panel plant-detail-panel--section">
-                            <div class="plant-detail-section-heading"><div><p class="plant-detail-eyebrow">В той же коллекции</p><h2>Похожие растения</h2></div><button type="button" class="plant-detail-text-link">Смотреть все <AppIcon name="chevron" /></button></div>
-                            <div class="plant-related-grid">
-                                <article v-for="(related, index) in relatedPlants" :key="related.id" class="plant-related-card">
-                                    <span class="plant-related-card__number">0{{ index + 1 }}</span>
-                                    <img v-if="related.image_url" :src="related.image_url" :alt="related.name" />
-                                    <AppIcon v-else name="leaf" class="plant-related-card__fallback" />
-                                    <h3>{{ related.name }}</h3><p>{{ latinName }}</p>
-                                </article>
-                                <p v-if="relatedPlants.length === 0" class="plant-detail-empty-related">Других растений в этом роде пока нет.</p>
-                            </div>
-                        </div>
-                    </section>
-
-                    <section id="plant-comments" class="plant-detail-section">
-                        <div class="plant-detail-panel plant-detail-panel--section">
-                            <div class="plant-detail-section-heading">
-                                <div><p class="plant-detail-eyebrow">Опыт сообщества</p><h2>Комментарии</h2></div>
-                                <div class="plant-comment-tools">
-                                    <label class="sr-only" for="plant-comment-sort">Сортировка комментариев</label>
-                                    <select id="plant-comment-sort" :value="commentSort ?? 'newest'" @change="changeCommentSort">
-                                        <option value="newest">Сначала новые</option>
-                                        <option value="oldest">Сначала старые</option>
-                                    </select>
-                                    <span class="plant-detail-count">{{ comments.length }}</span>
-                                </div>
-                            </div>
-                            <article v-for="comment in comments" :key="comment.id" class="plant-comment">
-                                <span class="plant-comment__avatar">{{ (comment.user?.name || comment.user?.username || 'С').slice(0, 1) }}</span>
-                                <div class="plant-comment__body">
-                                    <div class="plant-comment__heading">
-                                        <h3>{{ comment.user?.name || comment.user?.username || 'Садовод' }} <small v-if="comment.created_at">· {{ commentDate(comment.created_at) }}</small></h3>
-                                        <button
-                                            v-if="authUser && comment.user?.id === authUser.id"
-                                            type="button"
-                                            class="plant-comment__delete"
-                                            :disabled="deletingCommentId !== null"
-                                            @click="deleteComment(comment.id)"
-                                        >
-                                            {{ deletingCommentId === comment.id ? 'Удаление…' : 'Удалить' }}
-                                        </button>
-                                    </div>
-                                    <p>{{ comment.content }}</p>
-                                    <div class="plant-comment__reactions" aria-label="Реакции">
-                                        <button type="button" :aria-pressed="selectedReaction(comment) === 'like'" :disabled="!authUser || reactingCommentId !== null" @click="toggleReaction(comment, 'like')">
-                                            <span aria-hidden="true">↑</span>{{ reactionCount(comment, 'like') }}
-                                        </button>
-                                        <button type="button" :aria-pressed="selectedReaction(comment) === 'dislike'" :disabled="!authUser || reactingCommentId !== null" @click="toggleReaction(comment, 'dislike')">
-                                            <span aria-hidden="true">↓</span>{{ reactionCount(comment, 'dislike') }}
-                                        </button>
-                                    </div>
-                                    <p v-if="reactionError && reactionErrorCommentId === comment.id" class="plant-comment__error" role="alert">{{ reactionError }}</p>
-                                </div>
-                            </article>
-                            <p v-if="deleteCommentError" class="plant-comment__error" role="alert">{{ deleteCommentError }}</p>
-                            <p v-if="comments.length === 0" class="py-5 text-sm text-[#73827d]">
-                                У этого растения пока нет комментариев.
-                            </p>
-                            <CommentComposer
-                                v-if="activePlant"
-                                entity-type="plant"
-                                :entity-id="activePlant.id"
-                            />
-                        </div>
+                    <section id="plant-comments" class="scroll-mt-6">
+                        <CommentsSection :key="activePlant?.id" :comments="activePlant?.comments" entity-type="plant" :entity-id="activePlant?.id ?? 0" :sort="props.commentSort" />
                     </section>
                 </div>
             </div>

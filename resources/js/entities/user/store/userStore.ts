@@ -6,11 +6,9 @@ import type { AuthUser } from '@/entities/user/types';
 export const useUserStore = defineStore('user', () => {
     const page = usePage();
 
-    const authUser = computed(() => {
-        const auth = page.props.auth as { user: AuthUser | null } | undefined;
-
-        return auth?.user ?? null;
-    });
+    const authUser = computed(() =>
+        (page.props.auth as { user?: AuthUser | null } | undefined)?.user ?? null,
+    );
     const isAuthenticated = computed(() => authUser.value !== null);
     const isAdmin = computed(() => authUser.value?.is_admin === true);
 
@@ -19,13 +17,8 @@ export const useUserStore = defineStore('user', () => {
 
     const accountInitials = computed(() => {
         const source = (authUser.value?.name?.trim() || authUser.value?.username || '').trim();
-        const parts = source.split(/\s+/).filter(Boolean);
-
-        if (parts.length >= 2) {
-            return `${parts[0][0] ?? ''}${parts[1][0] ?? ''}`.toUpperCase();
-        }
-
-        return source.slice(0, 2).toUpperCase();
+        const [first, second] = source.split(/\s+/);
+        return second ? `${first?.[0] ?? ''}${second[0]}`.toUpperCase() : source.slice(0, 2).toUpperCase();
     });
 
     return {
@@ -38,6 +31,4 @@ export const useUserStore = defineStore('user', () => {
     };
 });
 
-export const useAuthUser = () => {
-    return storeToRefs(useUserStore());
-};
+export const useAuthUser = () => storeToRefs(useUserStore());

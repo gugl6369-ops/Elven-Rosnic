@@ -16,11 +16,12 @@ class LoginService
         $authenticated = Auth::attempt([
             $field => $login,
             'password' => $validated['password'],
+            'is_blocked' => false,
         ]);
 
         if (! $authenticated) {
             throw ValidationException::withMessages([
-                'login' => 'These credentials do not match our records.',
+                'login' => 'Неверный логин или пароль. Заблокированный аккаунт не может войти.',
             ]);
         }
     }

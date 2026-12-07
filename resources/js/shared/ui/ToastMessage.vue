@@ -1,13 +1,27 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 
 type FlashMessages = { success?: string | null; error?: string | null };
+type ValidationErrors = Record<string, string | string[] | null | undefined>;
 const page = usePage();
 const flash = computed(() => (page.props as typeof page.props & { flash?: FlashMessages }).flash);
+const errors = computed(() => (page.props as typeof page.props & { errors?: ValidationErrors }).errors ?? {});
 const message = ref('');
 const kind = ref<'success' | 'error'>('success');
 let timer: ReturnType<typeof setTimeout> | undefined;
+
+const show = (text: string, type: 'success' | 'error' = 'success'): void => {
+    kind.value = type;
+    message.value = text;
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(dismiss, type === 'error' ? 7000 : 4000);
+};
+
+const onToast = (event: Event): void => {
+    const detail = (event as CustomEvent<{ message?: string; type?: 'success' | 'error' }>).detail;
+    if (detail?.message) show(detail.message, detail.type);
+};
 
 const dismiss = (): void => {
     message.value = '';
@@ -18,25 +32,29 @@ watch(flash, (value) => {
     const text = value?.success || value?.error;
     if (!text) return;
 
-    kind.value = value?.error ? 'error' : 'success';
-    message.value = text;
-    if (timer) clearTimeout(timer);
-    timer = setTimeout(dismiss, 4000);
+    show(text, value?.error ? 'error' : 'success');
 }, { immediate: true });
 
-onBeforeUnmount(() => { if (timer) clearTimeout(timer); });
+watch(errors, (value) => {
+    const messages = [...new Set(Object.values(value).flatMap((error) =>
+        Array.isArray(error) ? error : typeof error === 'string' ? [error] : [],
+    ))];
+    if (messages.length) show(messages.join('\n'), 'error');
+}, { deep: true, immediate: true });
+
+onMounted(() => window.addEventListener('app:toast', onToast));
+onBeforeUnmount(() => {
+    window.removeEventListener('app:toast', onToast);
+    if (timer) clearTimeout(timer);
+});
 </script>
 
 <template>
-    <Transition name="toast">
-        <div v-if="message" class="toast-message" :class="`toast-message--${kind}`" :role="kind === 'error' ? 'alert' : 'status'" aria-live="polite">
-            <span class="toast-message__icon" aria-hidden="true">{{ kind === 'success' ? '✓' : '!' }}</span>
-            <span class="toast-message__text">{{ message }}</span>
-            <button type="button" class="toast-message__close" aria-label="Закрыть уведомление" @click="dismiss">×</button>
+    <Transition enter-active-class="transition duration-200 ease-out" leave-active-class="transition duration-200 ease-in" enter-from-class="translate-y-[-8px] opacity-0" leave-to-class="translate-y-[-8px] opacity-0">
+        <div v-if="message" class="fixed left-1/2 top-5 z-[100] grid w-[min(440px,calc(100vw-32px))] -translate-x-1/2 grid-cols-[30px_minmax(0,1fr)_28px] items-center gap-3 rounded-2xl border border-[#cce2d8] bg-white px-4 py-3.5 text-[#203f39] shadow-[0_12px_36px_#18352e24]" :class="kind === 'error' ? 'border-[#f0d0d0]' : ''" :role="kind === 'error' ? 'alert' : 'status'" aria-live="polite">
+            <span class="grid size-[30px] shrink-0 place-items-center rounded-full bg-[#e2f2e9] font-bold text-[#176a49]" :class="kind === 'error' ? 'bg-[#fae7e7] text-[#b52f35]' : ''" aria-hidden="true">{{ kind === 'success' ? '✓' : '!' }}</span>
+            <span class="min-w-0 whitespace-pre-line break-words text-sm leading-5">{{ message }}</span>
+            <button type="button" class="grid size-7 shrink-0 cursor-pointer place-items-center rounded-full bg-transparent text-[22px] leading-none text-[#71827d] hover:bg-[#f1f5f3]" aria-label="Закрыть уведомление" @click="dismiss">×</button>
         </div>
     </Transition>
 </template>
-
-<style scoped>
-.toast-message{position:fixed;z-index:100;top:20px;right:20px;display:flex;width:min(420px,calc(100vw - 32px));align-items:center;gap:12px;padding:14px 15px;border:1px solid #cce2d8;border-radius:16px;background:#fff;color:#203f39;box-shadow:0 12px 36px #18352e24}.toast-message--success .toast-message__icon{background:#e2f2e9;color:#176a49}.toast-message--error{border-color:#f0d0d0}.toast-message--error .toast-message__icon{background:#fae7e7;color:#b52f35}.toast-message__icon{display:grid;width:30px;height:30px;flex:0 0 30px;place-items:center;border-radius:50%;font-weight:700}.toast-message__text{flex:1;font-size:14px;line-height:1.4}.toast-message__close{width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#71827d;font-size:22px;cursor:pointer}.toast-message__close:hover{background:#f1f5f3}.toast-enter-active,.toast-leave-active{transition:opacity .2s ease,transform .2s ease}.toast-enter-from,.toast-leave-to{opacity:0;transform:translateY(-8px)}
-</style>

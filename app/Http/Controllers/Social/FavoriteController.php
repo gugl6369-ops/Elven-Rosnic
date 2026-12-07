@@ -8,6 +8,7 @@ use App\Models\Plant;
 use App\Models\Recipe;
 use App\Services\Social\FavoriteService;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
 
@@ -19,11 +20,8 @@ class FavoriteController extends Controller{
         return Inertia::render('account/FavoritePage', $favoriteService->show($user));
     }
 
-    function addFavorite(Request $request, FavoriteService $favoriteService){
+    function addFavorite(Request $request, FavoriteService $favoriteService): RedirectResponse{
         $user = $request->user();
-        if (!$user) {
-            return redirect('/login');
-        }
 
         $plantId = $request->input('plant_id');
         $recipeId = $request->input('recipe_id');
@@ -34,14 +32,11 @@ class FavoriteController extends Controller{
             $favoriteService->add($user, null, Recipe::query()->findOrFail($recipeId));
         }
 
-        return $this->showFavorite($request, $favoriteService);
+        return back()->with('success', 'Добавлено в избранное.');
     }
 
-    function deleteFavorite(Request $request, FavoriteService $favoriteService){
+    function deleteFavorite(Request $request, FavoriteService $favoriteService): RedirectResponse{
         $user = $request->user();
-        if (!$user) {
-            return response()->json(['message' => 'Unauthenticated'], 401);
-        }
         $plantId = $request->input('plant_id');
         $recipeId = $request->input('recipe_id');
 
@@ -51,7 +46,7 @@ class FavoriteController extends Controller{
             $favoriteService->remove($user, null, Recipe::query()->findOrFail($recipeId));
         }
 
-        return $this->showFavorite($request, $favoriteService);
+        return back()->with('success', 'Удалено из избранного.');
     }
 
 }

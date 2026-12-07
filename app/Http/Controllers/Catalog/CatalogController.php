@@ -23,6 +23,7 @@ class CatalogController extends Controller
 
         return Inertia::render('Catalog/Index', [
             'plant' => $plants,
+            'recipe' => $catalogService->getRecipes($search, $user, $tagId),
             'search' => $search,
             'tags' => $catalogService->getTags(),
             'selectedTagId' => $tagId,

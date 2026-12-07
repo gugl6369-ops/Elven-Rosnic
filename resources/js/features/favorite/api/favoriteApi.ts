@@ -1,6 +1,5 @@
 const xsrfToken = (): string => {
     const match = document.cookie.match(/(?:^|;\s*)XSRF-TOKEN=([^;]*)/);
-
     return match ? decodeURIComponent(match[1]) : '';
 };
 
@@ -19,19 +18,12 @@ export const deleteFavorite = async (body: { plant_id?: number; recipe_id?: numb
 
     if (response.redirected) {
         const path = new URL(response.url).pathname;
-
-        if (path === '/login') {
-            window.location.assign('/login');
-
-            return false;
-        }
-
-        return true;
+        if (path === '/login') window.location.assign('/login');
+        return path !== '/login';
     }
 
     if (response.status === 401) {
         window.location.assign('/login');
-
         return false;
     }
 

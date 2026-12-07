@@ -1,0 +1,9 @@
+@layer base {
+    :where(a[href], button:not(:disabled), select:not(:disabled), input[type='button']:not(:disabled), input[type='submit']:not(:disabled), input[type='reset']:not(:disabled), [role='button'], summary) {
+        cursor: pointer;
+    }
+
+    :where(button:disabled, select:disabled, input:disabled) {
+        cursor: not-allowed;
+    }
+}

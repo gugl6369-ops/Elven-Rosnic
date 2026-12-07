@@ -8,15 +8,9 @@ use App\Http\Requests\Story\UpdateRequest;
 use App\Models\Story;
 use App\Services\Stories\AdminStoryService;
 use Illuminate\Http\RedirectResponse;
-use Inertia\Inertia;
 
 class StoryController extends Controller
 {
-    public function index(AdminStoryService $service)
-    {
-        return Inertia::render('admin/StoriesPage', ['stories' => $service->all()]);
-    }
-
     public function store(SaveRequest $request, AdminStoryService $service): RedirectResponse
     {
         $service->create($request->validated(), (int) $request->user()->id);

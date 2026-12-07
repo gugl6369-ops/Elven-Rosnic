@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { router } from '@inertiajs/vue3';
 import { useForm } from 'vee-validate';
 import { toTypedSchema } from '@vee-validate/zod';
 import { AppButton, AppInput } from '@/shared/ui';
 import { registerSchemaRam } from '@/features/auth/register/lib/validates';
+import { continueRegistration } from '../../api/authApi';
 
 const defaultAvatarUrl = '/image/avatar-loading.svg';
 
@@ -60,8 +60,7 @@ const onAvatarChange = (event: Event): void => {
 const onSubmit = handleSubmit((values) => {
     submitting.value = true;
 
-    router.post(
-        '/register/continue',
+    continueRegistration(
         {
             name: values.name ?? '',
             status: values.status ?? '',

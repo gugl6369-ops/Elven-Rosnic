@@ -13,5 +13,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(HomeContentSeeder::class);
         $this->call(PlantTagSeeder::class);
+        $this->call(PearTeaSeeder::class);
     }
 }

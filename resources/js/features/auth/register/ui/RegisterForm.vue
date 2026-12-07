@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
 import { useForm } from 'vee-validate';
 import { AppButton, AppInput, AppLink } from '@/shared/ui';
 import { registerSchema } from '@/features/auth/register/lib/validates';
+import { openRegistrationProfile, registerUser } from '../../api/authApi';
 
 const agreed = ref(false);
 const agreedError = ref<string>();
@@ -31,8 +31,7 @@ const onSubmit = handleSubmit((values) => {
     agreedError.value = undefined;
     submitting.value = true;
 
-    router.post(
-        '/register',
+    registerUser(
         {
             email: values.email,
             username: values.username,
@@ -41,7 +40,7 @@ const onSubmit = handleSubmit((values) => {
         },
         {
             onSuccess: () => {
-                router.visit('/register/continue');
+                openRegistrationProfile();
             },
             onError: (serverErrors) => {
                 setErrors({

@@ -1,40 +1,38 @@
 <script setup lang="ts">
 import { AppIcon } from '@/shared/ui';
+import { prepareBackground } from '../lib/prepareBackground';
 
 defineProps<{
     preview: string;
 }>();
 
-const emit = defineEmits<{
-    select: [url: string];
-}>();
+const emit = defineEmits<{ select: [file: File] }>();
 
-const onFile = (event: Event): void => {
-    const file = (event.target as HTMLInputElement).files?.[0];
+const onFile = async (event: Event): Promise<void> => {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
 
-    if (!file) {
-        return;
+    if (!file) return;
+
+    try {
+        emit('select', await prepareBackground(file));
+    } catch (error) {
+        window.dispatchEvent(new CustomEvent('app:toast', {
+            detail: { message: error instanceof Error ? error.message : 'Не удалось обработать фон.', type: 'error' },
+        }));
+    } finally {
+        input.value = '';
     }
-
-    emit('select', URL.createObjectURL(file));
 };
 </script>
 
 <template>
     <label
-        class="group flex h-14 cursor-pointer items-center overflow-hidden rounded-full bg-white pr-4 pl-4 text-[#1c1c1c] shadow-md transition-all duration-200 hover:pr-5 active:bg-[#f2f2f2] active:shadow-sm"
+        class="flex h-14 w-fit cursor-pointer items-center gap-3 overflow-hidden rounded-full bg-white px-4 text-[#1c1c1c] shadow-md transition-colors hover:bg-[#f7faf8] active:bg-[#f2f2f2]"
     >
-        <input class="sr-only" type="file" accept="image/*" @change="onFile" />
+        <input class="sr-only" type="file" accept="image/jpeg,image/png,image/webp" @change="onFile" />
+        <img :src="preview" alt="" class="h-10 w-16 shrink-0 rounded-full object-cover" />
         <AppIcon name="swap" class="shrink-0" />
-        <span
-            class="flex max-w-0 items-center gap-3 overflow-hidden opacity-0 transition-all duration-200 group-hover:ml-3 group-hover:max-w-56 group-hover:opacity-100 group-active:max-w-56 group-active:opacity-100"
-        >
-            <img
-                :src="preview"
-                alt=""
-                class="h-10 w-16 shrink-0 rounded-full object-cover"
-            />
-            <span class="text-base font-medium whitespace-nowrap">сменить фон</span>
-        </span>
+        <span class="text-sm font-medium whitespace-nowrap">Выбрать фон поля</span>
     </label>
 </template>

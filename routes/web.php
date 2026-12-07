@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\AdminController;
 use App\Http\Controllers\Catalog\CatalogController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Plant\PlantController;
+use App\Http\Controllers\Recipe\RecipeController as PublicRecipeController;
 use App\Http\Controllers\Admin\RecipeController;
 use App\Http\Controllers\Admin\StoryController;
 use App\Http\Controllers\Social\CommentController;
@@ -13,6 +14,8 @@ use App\Http\Controllers\Users\AccountController;
 use App\Http\Controllers\Users\PasswordController;
 use App\Http\Controllers\Users\SettingsController;
 use App\Http\Controllers\Users\UserController;
+use App\Http\Controllers\Users\ProfileController;
+use App\Http\Controllers\Users\PoleController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\LogoutController;
@@ -27,6 +30,9 @@ Route::get('/', [HomeController::class, 'index']);
 Route::get('/plant/{plant}', [PlantController::class, 'show'])
     ->whereNumber('plant')
     ->name('plant.show');
+Route::get('/recipe/{recipe}', [PublicRecipeController::class, 'show'])
+    ->whereNumber('recipe')
+    ->name('recipe.show');
 Route::get('/catalog', [CatalogController::class, 'show'])
     ->name('catalog.index');
 Route::post('/catalog', [CatalogController::class, 'search']);
@@ -44,11 +50,11 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::get('/favorites', [FavoriteController::class, 'showFavorite'])
-        ->name('favorites');
+        ->name('favorites.index');
     Route::post('/favorites', [FavoriteController::class, 'addFavorite'])
-        ->name('favorites');
+        ->name('favorites.store');
     Route::delete('/favorites', [FavoriteController::class, 'deleteFavorite'])
-        ->name('favorites');
+        ->name('favorites.destroy');
 
     Route::post('/comment', [CommentController::class, 'add'])
         ->name('comment.add');
@@ -60,9 +66,13 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/account', [AccountController::class, 'show'])
         ->name('account');
+    Route::post('/account/pole', [PoleController::class, 'update'])
+        ->name('account.pole.update');
 
     Route::get('/settings', [SettingsController::class, 'show'])
         ->name('settings');
+    Route::put('/settings/profile', [ProfileController::class, 'update'])
+        ->name('settings.profile');
     Route::put('/settings/password', [PasswordController::class, 'update'])
         ->name('settings.password');
 
@@ -84,7 +94,6 @@ Route::middleware(['auth', 'admin'])->group(function () {
     Route::put('/admin/recipes/{recipe}', [RecipeController::class, 'update'])->whereNumber('recipe')->name('admin.recipes.update');
     Route::delete('/admin/recipes/{recipe}', [RecipeController::class, 'delete'])->whereNumber('recipe')->name('admin.recipes.delete');
 
-    Route::get('/admin/stories', [StoryController::class, 'index'])->name('admin.stories.index');
     Route::post('/admin/stories', [StoryController::class, 'store'])->name('admin.stories.store');
     Route::put('/admin/stories/{story}', [StoryController::class, 'update'])->whereNumber('story')->name('admin.stories.update');
     Route::delete('/admin/stories/{story}', [StoryController::class, 'delete'])->whereNumber('story')->name('admin.stories.delete');

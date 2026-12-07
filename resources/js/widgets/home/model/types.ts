@@ -1,4 +1,5 @@
 import type { Plant } from '@/entities/plant';
+import type { Recipe } from '@/entities/recipe';
 import type { Story } from '@/entities/story';
 
 export type PlantPage = {
@@ -10,11 +11,20 @@ export type PlantPage = {
 };
 
 export type HomePlantProps = {
-    history?: Plant[];
     recommendations?: PlantPage;
+};
+
+export type HomeFavorite = {
+    type: 'plant' | 'recipe';
+    id: number;
+    name: string;
+    subtitle: string | null;
+    image_url: string | null;
 };
 
 export type HomePageProps = {
     story?: Story[];
     plant?: HomePlantProps | null;
+    recentFavorites?: HomeFavorite[];
+    random?: { plant?: Plant | null; recipe?: Recipe | null };
 };

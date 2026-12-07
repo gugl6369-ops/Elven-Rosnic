@@ -10,7 +10,7 @@ class UserService{
     public function store(){
         return User::query()
             ->orderBy('id')
-            ->get(['id', 'name', 'username', 'email', 'is_admin']);
+            ->get(['id', 'name', 'username', 'email', 'is_admin', 'is_blocked']);
 
     }
 

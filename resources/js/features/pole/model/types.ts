@@ -9,7 +9,9 @@ export type PolePlant = {
 };
 
 export type Pole = {
-    id: number;
+    id: number | null;
     background: string | null;
     plants: PolePlant[];
 };
+
+export type FavoritePolePlant = Pick<PolePlant, 'id' | 'name' | 'image_url'>;

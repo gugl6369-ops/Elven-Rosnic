@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { ref } from 'vue';
-import { router } from '@inertiajs/vue3';
 import type { AdminRecipe } from '@/entities/recipe/model/types';
-import RecipeFormModal from '@/features/recipe/ui/RecipeFormModal.vue';
+import { deleteRecipe, RecipeFormModal } from '@/features/recipe';
 import AdminLayout from '@/widgets/admin/ui/AdminLayout.vue';
 
-const props = withDefaults(defineProps<{ recipes?: AdminRecipe[]; plants?: { id: number; name: string }[] }>(), { recipes: () => [], plants: () => [] });
+const props = withDefaults(defineProps<{ recipes?: AdminRecipe[]; plants?: { id: number; name: string }[]; tags?: Record<string, { id: number; name: string }[]> }>(), { recipes: () => [], plants: () => [], tags: () => ({}) });
 const modalOpen = ref(false);
 const editing = ref<AdminRecipe | null>(null);
 const deletingId = ref<number | null>(null);
@@ -14,33 +13,28 @@ const closeForm = (): void => { modalOpen.value = false; editing.value = null; }
 const remove = (recipe: AdminRecipe): void => {
     if (deletingId.value !== null || !window.confirm(`Удалить рецепт «${recipe.name}»?`)) return;
     deletingId.value = recipe.id;
-    router.delete(`/admin/recipes/${recipe.id}`, { preserveScroll: true, onFinish: () => { deletingId.value = null; } });
+    deleteRecipe(recipe.id, () => { deletingId.value = null; });
 };
 </script>
 
 <template>
     <AdminLayout>
-        <section class="admin-content-page">
-            <header class="admin-page-header">
-                <div><p class="admin-eyebrow">Управление содержимым</p><h1>Рецепты</h1><p class="admin-page-description">Создавайте и редактируйте рецепты для каталога.</p></div>
-                <button type="button" class="admin-add-button" @click="openForm()"><span>＋</span>Добавить рецепт</button>
+        <section class="flex flex-col gap-[34px] text-[#203f39]">
+            <header class="flex items-end  gap-6">
+                <div><p class="pb-[7px] text-xs font-semibold tracking-[.14em] text-[#78928a] uppercase">Управление содержимым</p><h1 class="text-3xl font-medium">Рецепты</h1><p class="pt-2 text-sm text-[#788780]">Создавайте и редактируйте рецепты для каталога.</p></div>
+                <button type="button" class="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[14px] bg-[#1d433b] px-5 text-sm text-white transition-colors hover:bg-[#286254] disabled:cursor-wait disabled:opacity-[.65]" @click="openForm()"><span class="text-[22px] leading-none">＋</span>Добавить рецепт</button>
             </header>
-            <div v-if="props.recipes.length" class="admin-content-grid">
-                <article v-for="recipe in props.recipes" :key="recipe.id" class="admin-content-card">
-                    <div class="admin-content-card__top"><span class="admin-content-card__symbol" aria-hidden="true">✿</span><span class="admin-content-card__id">#{{ recipe.id }}</span></div>
-                    <h2>{{ recipe.name }}</h2><p v-if="recipe.additional" class="admin-content-card__subtitle">{{ recipe.additional }}</p>
-                    <div v-if="recipe.plants?.length" class="admin-recipe-plants"><span v-for="plant in recipe.plants" :key="plant.id">{{ plant.name }}</span></div>
-                    <p class="admin-content-card__copy">{{ recipe.description || recipe.recipe }}</p>
-                    <footer><button type="button" @click="openForm(recipe)">Редактировать</button><button type="button" class="danger" :disabled="deletingId === recipe.id" @click="remove(recipe)">{{ deletingId === recipe.id ? 'Удаление…' : 'Удалить' }}</button></footer>
+            <div v-if="props.recipes.length" class="grid grid-cols-3 gap-[18px] max-[1000px]:grid-cols-2 max-[620px]:grid-cols-1">
+                <article v-for="recipe in props.recipes" :key="recipe.id" class="flex min-h-[260px] flex-col justify-between rounded-[20px] border border-[#dfe7e3] bg-white p-5 shadow-[0_8px_22px_#203f3908]">
+                    <h2 class="pt-[17px] text-[19px] font-semibold">{{ recipe.name }}</h2><p v-if="recipe.additional" class="pt-[5px] text-[13px] text-[#71827d]">{{ recipe.additional }}</p>
+                    <div v-if="recipe.plants?.length" class="flex flex-wrap gap-1.5 pt-2.5"><span v-for="plant in recipe.plants" :key="plant.id" class="rounded-full bg-[#eaf2ef] px-[9px] py-1 text-[11px] text-[#1d6256]">{{ plant.name }}</span></div>
+                    <div v-if="recipe.tags?.length" class="flex flex-wrap gap-1.5 pt-2.5"><span v-for="tag in recipe.tags" :key="tag.id" class="rounded-full border border-[#cbd8d3] px-[9px] py-1 text-[11px] text-[#526c64]">{{ tag.name }}</span></div>
+                    <p class="line-clamp-3 overflow-hidden py-3 pb-5 text-sm leading-[1.55] text-[#64756f]">{{ recipe.description || recipe.recipe }}</p>
+                    <footer class="flex gap-2.5 border-t border-[#edf0ed] pt-2.5 [&_button]:min-h-[38px] [&_button]:rounded-xl [&_button]:border [&_button]:border-[#cbd8d3] [&_button]:bg-white [&_button]:px-[13px] [&_button]:text-[13px] [&_button]:text-[#203f39] [&_button]:disabled:opacity-55 [&_.danger]:border-[#f0d7d7] [&_.danger]:text-[#b52f35]"><button type="button" @click="openForm(recipe)">Редактировать</button><button type="button" class="danger" :disabled="deletingId === recipe.id" @click="remove(recipe)">{{ deletingId === recipe.id ? 'Удаление…' : 'Удалить' }}</button></footer>
                 </article>
             </div>
-            <div v-else class="admin-empty-state"><span class="admin-empty-state__plus">＋</span><h2>Рецептов пока нет</h2><p>Добавьте первый рецепт, чтобы он появился в каталоге.</p><button type="button" class="admin-add-button" @click="openForm()">Добавить рецепт</button></div>
+            <div v-else class="grid min-h-[300px] place-items-center content-center gap-3 rounded-3xl border border-dashed border-[#cbd8d3] p-8 text-center"><span class="text-[42px] text-[#9aa9a4]">＋</span><h2 class="text-[21px] font-medium">Рецептов пока нет</h2><p class="max-w-[420px] pb-2 text-sm leading-relaxed text-[#788780]">Добавьте первый рецепт, чтобы он появился в каталоге.</p><button type="button" class="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-[14px] bg-[#1d433b] px-5 text-sm text-white transition-colors hover:bg-[#286254] disabled:cursor-wait disabled:opacity-[.65]" @click="openForm()">Добавить рецепт</button></div>
         </section>
-        <RecipeFormModal v-if="modalOpen" :key="editing?.id ?? 'new'" :recipe="editing" :plants="props.plants" @close="closeForm" />
+        <RecipeFormModal v-if="modalOpen" :key="editing?.id ?? 'new'" :recipe="editing" :plants="props.plants" :tags="props.tags" @close="closeForm" />
     </AdminLayout>
 </template>
-
-<style scoped>
-.admin-content-page{color:#203f39}.admin-page-header{display:flex;align-items:end;justify-content:space-between;gap:24px;margin-bottom:34px}.admin-eyebrow{margin:0 0 7px;color:#78928a;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase}.admin-page-header h1{margin:0;font-size:30px;font-weight:500}.admin-page-description{margin:8px 0 0;color:#788780;font-size:14px}.admin-add-button{display:inline-flex;min-height:46px;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;padding:0 20px;background:#1d433b;color:white;font:inherit;font-size:14px;cursor:pointer}.admin-add-button:hover{background:#286254}.admin-add-button span{font-size:22px;line-height:1}.admin-content-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}.admin-content-card{display:flex;min-height:260px;flex-direction:column;padding:20px;border:1px solid #dfe7e3;border-radius:20px;background:#fff;box-shadow:0 8px 22px #203f3908}.admin-content-card__top{display:flex;justify-content:space-between;align-items:center}.admin-content-card__symbol{display:grid;width:44px;height:44px;place-items:center;border-radius:14px;background:#eaf2ef;color:#1d6256;font-size:24px}.admin-content-card__id{color:#8a9b95;font-size:12px}.admin-content-card h2{margin:17px 0 0;font-size:19px;font-weight:600}.admin-content-card__subtitle{margin:5px 0 0;color:#71827d;font-size:13px}.admin-recipe-plants{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.admin-recipe-plants span{border-radius:99px;background:#eaf2ef;padding:4px 9px;color:#1d6256;font-size:11px}.admin-content-card__copy{display:-webkit-box;overflow:hidden;margin:12px 0 20px;color:#64756f;font-size:14px;line-height:1.55;-webkit-box-orient:vertical;-webkit-line-clamp:3}.admin-content-card footer{display:flex;gap:10px;margin-top:auto}.admin-content-card footer button{min-height:38px;border:1px solid #cbd8d3;border-radius:12px;padding:0 13px;background:white;color:#203f39;font:inherit;font-size:13px;cursor:pointer}.admin-content-card footer .danger{border-color:#f0d7d7;color:#b52f35}.admin-content-card footer button:disabled{opacity:.55}.admin-empty-state{display:grid;min-height:300px;place-items:center;align-content:center;gap:12px;margin-top:32px;border:1px dashed #cbd8d3;border-radius:24px;padding:32px;text-align:center}.admin-empty-state__plus{color:#9aa9a4;font-size:42px}.admin-empty-state h2{margin:0;font-size:21px;font-weight:500}.admin-empty-state p{margin:0 0 8px;color:#788780;font-size:14px}
-@media(max-width:1000px){.admin-content-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:620px){.admin-page-header{align-items:flex-start;flex-direction:column}.admin-content-grid{grid-template-columns:1fr}}
-</style>

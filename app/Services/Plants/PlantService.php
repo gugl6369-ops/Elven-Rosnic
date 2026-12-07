@@ -22,6 +22,9 @@ class PlantService
         $plants = $genus->plants()
             ->with([
                 'tags:id,name,category',
+                'recipes' => fn ($query) => $query->withCount('favorites')->when($userId, fn ($recipes) => $recipes->withExists([
+                    'favorites as is_favorite' => fn ($favorites) => $favorites->where('user_id', $userId),
+                ])),
                 'comments' => fn ($query) => $query
                     ->where('is_deleted', false)
                     ->with('user:id,name,username')
@@ -35,6 +38,9 @@ class PlantService
                     ->orderBy('created_at', $commentDirection),
             ])
             ->withCount('favorites')
+            ->when($userId, fn ($query) => $query->withExists([
+                'favorites as is_favorite' => fn ($favorites) => $favorites->where('user_id', $userId),
+            ]))
             ->orderBy('id')
             ->get();
 

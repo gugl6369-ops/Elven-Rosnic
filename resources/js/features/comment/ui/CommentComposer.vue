@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3';
+import { sendComment } from '../api/commentApi';
 import { ref } from 'vue';
 import { AppIcon } from '@/shared/ui';
 
@@ -26,7 +26,7 @@ const submit = (): void => {
     processing.value = true;
     errorMessage.value = '';
 
-    router.post('/comment', {
+    sendComment({
         entity_type: props.entityType,
         entity_id: props.entityId,
         content: text,
@@ -37,21 +37,17 @@ const submit = (): void => {
             content.value = '';
         },
         onError: (errors) => {
-            const firstError = Object.values(errors)[0];
-            errorMessage.value = typeof firstError === 'string'
-                ? firstError
-                : 'Не удалось отправить комментарий.';
+            const first = Object.values(errors)[0];
+            errorMessage.value = typeof first === 'string' ? first : 'Не удалось отправить комментарий.';
         },
-        onFinish: () => {
-            processing.value = false;
-        },
+        onFinish: () => { processing.value = false; },
     });
 };
 </script>
 
 <template>
-    <div>
-        <form class="plant-comment-form" @submit.prevent="submit">
+    <div class="pt-[17px]">
+        <form class="flex items-center gap-2 px-4 py-1.5 pr-[7px] rounded-full border border-[#e7ece8] bg-[#fbfcfb]" @submit.prevent="submit">
             <label class="sr-only" :for="`comment-${entityType}-${entityId}`">
                 Оставить комментарий
             </label>
@@ -60,6 +56,7 @@ const submit = (): void => {
                 v-model="content"
                 type="text"
                 placeholder="Оставьте комментарий..."
+                class="w-full min-w-0 border-0 outline-none text-[#1d4039] text-[13px] bg-transparent"
                 minlength="3"
                 maxlength="255"
                 required
@@ -67,14 +64,15 @@ const submit = (): void => {
             />
             <button
                 type="submit"
+                class="grid size-10 shrink-0 place-items-center rounded-full text-white bg-[#1d4039]"
                 aria-label="Отправить комментарий"
                 :disabled="processing || content.trim().length < 3"
             >
-                <AppIcon v-if="!processing" name="telegram" />
+                <AppIcon v-if="!processing" name="telegram" tone="white" />
                 <span v-else class="text-xs">…</span>
             </button>
         </form>
-        <p v-if="errorMessage" class="mt-2 text-sm text-red-700" role="alert">
+        <p v-if="errorMessage" class="pt-2 text-sm text-red-700" role="alert">
             {{ errorMessage }}
         </p>
     </div>

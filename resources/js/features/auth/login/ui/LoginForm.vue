@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3';
+import { login } from '../../api/authApi';
 
 import { AppInput, AppLink, AppButton } from '@/shared/ui/';
 
@@ -10,7 +11,7 @@ const form = useForm({
 });
 
 const submit = (): void => {
-    form.post('/login', {
+    login(form, {
         onSuccess: () => form.reset('password'),
         onError: (errors) => console.log('Ошибки валидации', errors),
     });

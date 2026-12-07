@@ -16,6 +16,8 @@ use Illuminate\Database\Eloquent\Relations\Pivot;
  * @property string|null $advice
  * @property string $recipe
  * @property string $healthy
+ * @property string|null $image_url
+ * @property array<int, array{name: string, amount: string}>|null $ingredients
  */
 class Recipe extends Model
 {
@@ -35,7 +37,14 @@ class Recipe extends Model
         'advice',
         'recipe',
         'healthy',
+        'image_url',
+        'ingredients',
     ];
+
+    protected function casts(): array
+    {
+        return ['ingredients' => 'array'];
+    }
 
     /** @return HasMany<RecipePlant, $this> */
     public function recipePlants(): HasMany

@@ -7,16 +7,18 @@ use App\Http\Requests\Recipe\SaveRequest;
 use App\Http\Requests\Recipe\UpdateRequest;
 use App\Models\Recipe;
 use App\Services\Recipes\RecipeService;
+use App\Services\Plants\PlantService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 
 class RecipeController extends Controller
 {
-    public function index(RecipeService $service)
+    public function index(RecipeService $service, PlantService $plantService)
     {
         return Inertia::render('admin/RecipesPage', [
             'recipes' => $service->all(),
             'plants' => $service->plants(),
+            'tags' => $plantService->getTag(),
         ]);
     }
 

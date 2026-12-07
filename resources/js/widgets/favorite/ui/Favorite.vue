@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { PlantCard, type Plant } from '@/entities/plant';
-import { RecipeCard, type Recipe } from '@/entities/recipe';
+import { PlantCard, openPlant, type Plant } from '@/entities/plant';
+import { RecipeCard, openRecipe, type Recipe } from '@/entities/recipe';
 import type { FavoritePageProps, FavoriteSort } from '@/widgets/favorite/model/types';
 import CommentComposer from '@/features/comment/ui/CommentComposer.vue';
 
@@ -91,8 +91,8 @@ const items = computed(() => {
 </script>
 
 <template>
-    <div class="min-h-[calc(100dvh-4.5rem)] bg-white">
-        <div class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
+    <div class="page-shell min-h-[calc(100dvh-4.5rem)] bg-white">
+        <div class="page-container page-content-grid content-start gap-4 py-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h1 class="text-sm text-[#6d7c77]">Избранное</h1>
                 <label class="flex items-center gap-2 text-sm text-[#6d7c77]">
@@ -107,20 +107,23 @@ const items = computed(() => {
                 </label>
             </div>
 
-            <p v-if="items.length === 0" class="mt-8 text-sm text-[#6d7c77]">
+            <p v-if="items.length === 0" class="pt-4 text-sm text-[#6d7c77]">
                 Пока ничего не добавлено
             </p>
 
-            <div v-else class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
+            <div v-else class="grid grid-cols-2 gap-4 sm:grid-cols-3 xl:grid-cols-4">
                 <template v-for="item in items" :key="`${item.kind}-${item.id}`">
                     <PlantCard
                         v-if="item.kind === 'plant' && item.plant"
                         :plants="[item.plant]"
+                        @open="openPlant($event.id)"
                         @favorite="hidePlant"
                     />
                     <RecipeCard
                         v-else-if="item.recipe"
                         :recipe="item.recipe"
+                        variant="favorite"
+                        @open="openRecipe($event.id)"
                         @favorite="hideRecipe"
                         @comment="openRecipeComments"
                     />
@@ -139,7 +142,7 @@ const items = computed(() => {
                 aria-modal="true"
                 :aria-label="`Комментарии к рецепту ${activeRecipeForComment.name}`"
             >
-                <div class="mb-4 flex items-center justify-between gap-4">
+                <div class="flex items-center justify-between gap-4 pb-4">
                     <h2 class="text-lg font-semibold text-[#1e3f3a]">
                         Комментарии: {{ activeRecipeForComment.name }}
                     </h2>
@@ -156,13 +159,13 @@ const items = computed(() => {
                 <article
                     v-for="comment in recipeComments[activeRecipeForComment.id] ?? []"
                     :key="comment.id"
-                    class="mb-3 rounded-xl bg-[#f3f7f5] p-3 text-sm text-[#1e3f3a]"
+                    class="rounded-xl bg-[#f3f7f5] p-3 text-sm text-[#1e3f3a]"
                 >
                     {{ comment.content }}
                 </article>
                 <p
                     v-if="(recipeComments[activeRecipeForComment.id] ?? []).length === 0"
-                    class="mb-4 text-sm text-[#73827d]"
+                    class="pb-4 text-sm text-[#73827d]"
                 >
                     Пока нет комментариев. Оставьте первый.
                 </p>

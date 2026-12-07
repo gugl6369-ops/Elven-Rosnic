@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, useTemplateRef } from 'vue';
-import { router } from '@inertiajs/vue3';
 import { useAuthUser } from '@/entities/user';
+import { logout as sendLogout } from '@/features/auth';
+import { searchCatalog } from '@/features/catalog';
 import AppIcon from './AppIcon.vue';
 import AppLink from './AppLink.vue';
+import searchIcon from '@/assets/icons/search.svg';
 
 const logoUrl = '/logo.svg';
 const searchDraft = ref('');
@@ -19,7 +21,6 @@ const showAvatar = computed(() => showAvatarImage.value && avatarSrc.value !== '
 const menuItems = computed(() => {
     const items = [
         { label: 'Профиль', href: '/account' },
-        { label: 'Уведомления', href: '/notifications' },
         { label: 'Настройки', href: '/settings' },
     ];
 
@@ -31,15 +32,11 @@ const menuItems = computed(() => {
 });
 
 const submitSearch = (): void => {
-    router.post('/catalog', { search: searchDraft.value.trim() }, {
-        preserveScroll: false,
-    });
+    searchCatalog(searchDraft.value.trim());
 };
 
 const logout = (): void => {
-    router.post('/logout', {}, {
-        onFinish: closeMenu,
-    });
+    sendLogout(closeMenu);
 };
 
 const closeMenu = (): void => {
@@ -76,8 +73,8 @@ onUnmounted(() => {
 </script>
 
 <template>
-    <header class="sticky top-0 z-50 bg-white">
-        <div class="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-3 sm:gap-6 sm:px-6">
+    <header class="page-shell sticky top-0 z-50 bg-white">
+        <div class="page-container grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-4 py-3 sm:gap-6">
             <AppLink
                 href="/"
                 class="shrink-0 rounded-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e3f3a]"
@@ -105,10 +102,7 @@ onUnmounted(() => {
                     class="absolute top-1/2 right-3 -translate-y-1/2 text-[#1e3f3a]"
                     aria-label="Найти"
                 >
-                    <svg viewBox="0 0 24 24" class="h-5 w-5" fill="none" aria-hidden="true">
-                        <circle cx="11" cy="11" r="6.25" stroke="currentColor" stroke-width="1.8" />
-                        <path stroke="currentColor" stroke-width="1.8" stroke-linecap="round" d="m16 16 4 4" />
-                    </svg>
+                    <img :src="searchIcon" class="h-5 w-5 object-contain" alt="" aria-hidden="true">
                 </button>
             </form>
 
@@ -124,7 +118,7 @@ onUnmounted(() => {
             <div
                 v-if="authUser"
                 ref="menuRoot"
-                class="relative ml-auto shrink-0"
+                class="relative shrink-0"
                 @mouseenter="menuOpen = true"
                 @mouseleave="menuOpen = false"
                 @focusin="menuOpen = true"
@@ -195,7 +189,7 @@ onUnmounted(() => {
             <AppLink
                 v-else
                 href="/login"
-                class="ml-auto shrink-0 rounded-full border border-[#1e3f3a] px-5 py-2 text-sm text-[#1e3f3a] transition-colors hover:bg-[#f3f7f5]"
+                class="shrink-0 rounded-full border border-[#1e3f3a] px-5 py-2 text-sm text-[#1e3f3a] transition-colors hover:bg-[#f3f7f5]"
             >
                 Войти
             </AppLink>

@@ -1,10 +1,34 @@
 @import 'tailwindcss';
 @import './base.css';
 @import './fonts.css';
-@import './plant-detail.css';
-@import './catalog.css';
-@import './home.css';
-@import './admin-form.css';
+
+@utility page-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+}
+
+@utility page-container {
+    width: 100%;
+    max-width: 80rem;
+    padding-inline: clamp(1rem, 3vw, 1.5rem);
+}
+
+@utility page-container-narrow {
+    width: 100%;
+    max-width: 56rem;
+    padding-inline: clamp(1rem, 3vw, 1.5rem);
+}
+
+@utility page-content-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: clamp(.75rem, 1.8vw, 1.5rem);
+}
+
+.page-content-grid > * {
+    grid-column: 1 / -1;
+}
 
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';

@@ -2,6 +2,7 @@
 import { useForm } from '@inertiajs/vue3';
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import type { Plant } from '@/entities/plant';
+import { savePlant } from '../api/adminPlantApi';
 
 type GenusOption = {
     id: number;
@@ -53,14 +54,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
 };
 
 const submit = (): void => {
-    const options = { preserveScroll: true, forceFormData: true, onSuccess: close };
-
-    if (props.plant) {
-        form.transform((data) => ({ ...data, _method: 'put' }))
-            .post(`/admin/plants/${props.plant.id}`, options);
-    } else {
-        form.post('/admin/plants', options);
-    }
+    savePlant(form, props.plant?.id ?? null, { preserveScroll: true, forceFormData: true, onSuccess: close });
 };
 
 onMounted(() => window.addEventListener('keydown', handleKeydown));
@@ -81,10 +75,10 @@ onBeforeUnmount(() => {
             aria-labelledby="create-plant-title"
             class="max-h-[min(90dvh,900px)] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white p-5 text-[#203f39] shadow-2xl sm:p-8"
         >
-            <header class="mb-6 flex items-start justify-between gap-4">
+            <header class="flex items-start justify-between gap-4 pb-6">
                 <div>
                     <p class="text-sm font-medium uppercase tracking-[0.14em] text-[#78928a]">Каталог</p>
-                    <h2 id="create-plant-title" class="mt-1 text-2xl font-semibold">
+                    <h2 id="create-plant-title" class="pt-1 text-2xl font-semibold">
                         {{ props.plant ? 'Редактирование растения' : 'Новое растение' }}
                     </h2>
                 </div>
@@ -99,9 +93,9 @@ onBeforeUnmount(() => {
                 </button>
             </header>
 
-            <form class="space-y-5" @submit.prevent="submit">
+            <form class="grid gap-5" @submit.prevent="submit">
                 <label class="block">
-                    <span class="mb-2 block text-sm font-medium">Род <span class="text-red-600">*</span></span>
+                    <span class="block pb-2 text-sm font-medium">Род <span class="text-red-600">*</span></span>
                     <select
                         v-model="form.genus_id"
                         required
@@ -112,13 +106,13 @@ onBeforeUnmount(() => {
                             {{ genus.name }}
                         </option>
                     </select>
-                    <span v-if="form.errors.genus_id" class="mt-1 block text-sm text-red-600">
+                    <span v-if="form.errors.genus_id" class="block pt-1 text-sm text-red-600">
                         {{ form.errors.genus_id }}
                     </span>
                 </label>
 
                 <label class="block">
-                    <span class="mb-2 block text-sm font-medium">Название <span class="text-red-600">*</span></span>
+                    <span class="block pb-2 text-sm font-medium">Название <span class="text-red-600">*</span></span>
                     <input
                         v-model="form.name"
                         required
@@ -128,18 +122,18 @@ onBeforeUnmount(() => {
                         placeholder="Например, Мелисса лекарственная"
                         class="min-h-12 w-full rounded-2xl border border-[#cbd8d3] px-4 text-sm outline-none transition placeholder:text-[#9aa9a4] focus:border-[#21483f] focus:ring-2 focus:ring-[#21483f]/15"
                     >
-                    <span v-if="form.errors.name" class="mt-1 block text-sm text-red-600">
+                    <span v-if="form.errors.name" class="block pt-1 text-sm text-red-600">
                         {{ form.errors.name }}
                     </span>
                 </label>
 
                 <div>
                     <label class="block">
-                        <span class="mb-2 block text-sm font-medium">Изображение растения</span>
+                        <span class="block pb-2 text-sm font-medium">Изображение растения</span>
                         <input
                             type="file"
                             accept="image/jpeg,image/png,image/webp"
-                            class="block w-full rounded-2xl border border-[#cbd8d3] bg-white p-3 text-sm file:mr-3 file:rounded-xl file:border-0 file:bg-[#eaf2ef] file:px-3 file:py-2 file:text-[#21483f]"
+                            class="block w-full rounded-2xl border border-[#cbd8d3] bg-white p-3 text-sm file:pr-3 file:rounded-xl file:border-0 file:bg-[#eaf2ef] file:px-3 file:py-2 file:text-[#21483f]"
                             @change="chooseImage"
                         >
                     </label>
@@ -147,15 +141,15 @@ onBeforeUnmount(() => {
                         v-if="imagePreview"
                         :src="imagePreview"
                         alt="Предпросмотр изображения растения"
-                        class="mt-3 h-32 w-32 rounded-2xl object-cover"
+                        class="h-32 w-32 rounded-2xl object-cover pt-3"
                     >
-                    <span v-if="form.errors.image" class="mt-1 block text-sm text-red-600">
+                    <span v-if="form.errors.image" class="block pt-1 text-sm text-red-600">
                         {{ form.errors.image }}
                     </span>
                 </div>
 
                 <label class="block">
-                    <span class="mb-2 block text-sm font-medium">Описание</span>
+                    <span class="block pb-2 text-sm font-medium">Описание</span>
                     <textarea
                         v-model="form.description"
                         maxlength="500"
@@ -163,18 +157,18 @@ onBeforeUnmount(() => {
                         placeholder="Краткое описание растения"
                         class="w-full resize-y rounded-2xl border border-[#cbd8d3] px-4 py-3 text-sm outline-none transition placeholder:text-[#9aa9a4] focus:border-[#21483f] focus:ring-2 focus:ring-[#21483f]/15"
                     />
-                    <span v-if="form.errors.description" class="mt-1 block text-sm text-red-600">
+                    <span v-if="form.errors.description" class="block pt-1 text-sm text-red-600">
                         {{ form.errors.description }}
                     </span>
                 </label>
 
-                <fieldset class="space-y-3">
+                <fieldset class="grid gap-3">
                     <legend class="text-sm font-medium">Теги</legend>
                     <p v-if="!Object.keys(props.tags).length" class="text-sm text-[#71827d]">
                         Теги пока не переданы.
                     </p>
                     <div v-for="[category, categoryTags] in tagsByCategory" :key="category">
-                        <h3 class="mb-2 text-sm text-[#71827d]">{{ category }}</h3>
+                        <h3 class="pb-2 text-sm text-[#71827d]">{{ category }}</h3>
                         <div class="flex flex-wrap gap-2">
                             <label
                                 v-for="tag in categoryTags"

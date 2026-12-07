@@ -13,7 +13,7 @@ export type AuthUser = {
 };
 
 export type AccountPageProps = {
-    user: AuthUser;
+    user: AuthUser & { comments: number };
 };
 
 export type RegisterStep1DraftFields = {

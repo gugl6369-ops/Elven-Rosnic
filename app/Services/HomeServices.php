@@ -2,10 +2,12 @@
 
 namespace App\Services;
 
+use App\Models\Favorite;
+use App\Models\Genus;
 use App\Models\Plant;
+use App\Models\Recipe;
 use App\Models\Story;
 use App\Models\User;
-use Illuminate\Support\Facades\Schema;
 
 class HomeServices
 {
@@ -13,11 +15,71 @@ class HomeServices
     {
         return [
             'story' => $this->stories(),
+            'recentFavorites' => $this->recentFavorites($user),
+            'random' => [
+                'plant' => $this->randomPlant($user),
+                'recipe' => $this->randomRecipe($user),
+            ],
             'plant' => [
-                'history' => $this->history($user),
                 'recommendations' => $this->plants($user),
             ],
         ];
+    }
+
+    private function recentFavorites(?User $user): array
+    {
+        if (!$user) return [];
+
+        return Favorite::query()
+            ->where('user_id', $user->id)
+            ->where(fn ($query) => $query->whereHas('plant')->orWhereHas('recipe'))
+            ->with(['plant:id,genus_id,name,image_url', 'plant.genus:id,name', 'recipe:id,name,additional,image_url'])
+            ->orderByDesc('created_at')
+            ->limit(3)
+            ->get()
+            ->map(function (Favorite $favorite): ?array {
+                if ($favorite->plant) {
+                    return [
+                        'type' => 'plant', 'id' => $favorite->plant->id,
+                        'name' => $favorite->plant->genus?->name ?? $favorite->plant->name,
+                        'subtitle' => $favorite->plant->name,
+                        'image_url' => $favorite->plant->image_url,
+                    ];
+                }
+                if ($favorite->recipe) {
+                    return [
+                        'type' => 'recipe', 'id' => $favorite->recipe->id,
+                        'name' => $favorite->recipe->name,
+                        'subtitle' => $favorite->recipe->additional,
+                        'image_url' => $favorite->recipe->image_url,
+                    ];
+                }
+                return null;
+            })
+            ->filter()
+            ->values()
+            ->all();
+    }
+
+    private function randomPlant(?User $user): ?array
+    {
+        $plant = $this->plantQuery($user)->reorder()->inRandomOrder()->first();
+
+        return $plant ? $this->plantPayload($plant) : null;
+    }
+
+    private function randomRecipe(?User $user): ?array
+    {
+        $recipe = Recipe::query()
+            ->select(['id', 'name', 'additional', 'image_url'])
+            ->withCount('favorites')
+            ->when($user, fn ($query) => $query->withExists([
+                'favorites as is_favorite' => fn ($favorites) => $favorites->where('user_id', $user->id),
+            ]))
+            ->inRandomOrder()
+            ->first();
+
+        return $recipe?->toArray();
     }
 
     /**
@@ -25,27 +87,18 @@ class HomeServices
      */
     private function plants(?User $user): array
     {
-        $page = $this->plantQuery($user)->paginate(8);
+        $page = Genus::query()->orderByDesc('id')->paginate(8);
+        $plants = $this->plantQuery($user)
+            ->whereIn('genus_id', $page->getCollection()->pluck('id'))
+            ->get();
 
         return [
-            'data' => $page->getCollection()->map(fn (Plant $plant) => $this->plantPayload($plant))->values()->all(),
+            'data' => $plants->map(fn (Plant $plant) => $this->plantPayload($plant))->values()->all(),
             'current_page' => $page->currentPage(),
             'last_page' => $page->lastPage(),
             'per_page' => $page->perPage(),
             'total' => $page->total(),
         ];
-    }
-
-    /**
-     * @return list<array<string, mixed>>
-     */
-    private function history(?User $user): array
-    {
-        return $this->plantQuery($user)
-            ->limit(8)
-            ->get()
-            ->map(fn (Plant $plant) => $this->plantPayload($plant))
-            ->all();
     }
 
     private function plantQuery(?User $user)
@@ -101,6 +154,7 @@ class HomeServices
             ->where('is_active', true)
             ->where('active_from', '<=', now())
             ->where('active_until', '>=', now())
+            ->with('author:id,name,username,avatar')
             ->orderByDesc('id')
             ->get()
             ->map(fn (Story $story) => [
@@ -114,6 +168,12 @@ class HomeServices
                 'active_until' => $story->active_until?->toIso8601String(),
                 'is_active' => $story->is_active,
                 'created_at' => $story->created_at?->toIso8601String(),
+                'author' => $story->author ? [
+                    'id' => $story->author->id,
+                    'name' => $story->author->name,
+                    'username' => $story->author->username,
+                    'avatar' => $story->author->avatar,
+                ] : null,
             ])
             ->all();
     }

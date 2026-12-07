@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useForm } from '@inertiajs/vue3';
 import { AppButton, AppInput } from '@/shared/ui';
+import { updatePassword } from '../api/settingsApi';
 
 const saved = ref(false);
 const form = useForm({
@@ -12,13 +13,7 @@ const form = useForm({
 
 const submit = (): void => {
     saved.value = false;
-    form.put('/settings/password', {
-        preserveScroll: true,
-        onSuccess: () => {
-            form.reset();
-            saved.value = true;
-        },
-    });
+    updatePassword(form, { preserveScroll: true, onSuccess: () => { form.reset(); saved.value = true; } });
 };
 </script>
 

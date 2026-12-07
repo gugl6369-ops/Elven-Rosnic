@@ -38,11 +38,6 @@ class CommentController extends Controller
             ->where('is_deleted', false)
             ->firstOrFail();
 
-        abort_unless(
-            $comment->user_id === (int) $request->user()->getAuthIdentifier(),
-            403,
-            'Вы можете удалить только свой комментарий.',
-        );
 
         $commentService->remove($comment);
 
